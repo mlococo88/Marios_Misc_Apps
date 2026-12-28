@@ -4,29 +4,110 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mario's Misc Apps</title>
+<meta name="description" content="Family things and games.">
+<meta name="theme-color" content="#ffc93c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffc93c'/%3E%3Crect x='6' y='6' width='9' height='20' rx='2' fill='%231f5a3c'/%3E%3Crect x='17' y='6' width='9' height='9' rx='2' fill='%231238e0'/%3E%3Crect x='17' y='17' width='9' height='9' rx='2' fill='%23ff5f8f'/%3E%3C/svg%3E">
 <style>
-:root{color-scheme:light dark;--bg:#f6f4ef;--card:#fff;--ink:#23211d;--muted:#625d54;--line:#d9d3c7}
-@media (prefers-color-scheme:dark){:root{--bg:#191815;--card:#24221e;--ink:#efebe3;--muted:#b0a99c;--line:#3d3932}}
+/* Everything this page needs is in this repository: the font is in fonts/ (SIL Open Font License), the pictures are drawn below. */
+@font-face{font-family:Grandstander;src:url("fonts/grandstander-latin.woff2") format("woff2");font-weight:100 900;font-display:swap}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-main{max-width:960px;margin:0 auto;padding:clamp(28px,7vh,72px) 20px}
-h1{margin:0 0 24px;font-size:clamp(28px,5vw,40px);line-height:1.1;letter-spacing:-.02em}
-ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
-a{display:block;height:100%;padding:20px;background:var(--card);border:1px solid var(--line);border-top:6px solid var(--c);border-radius:12px;color:inherit;text-decoration:none}
-a:hover{border-color:var(--c)}
-a:focus-visible{outline:3px solid var(--c);outline-offset:3px}
-b{display:block;margin-bottom:4px;font-size:20px}
-span{color:var(--muted)}
+body{margin:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;background:#ffc93c;color:#231942;font:500 17px/1.35 Grandstander,"Segoe UI",Roboto,Arial,sans-serif}
+header{padding:28px 22px 22px}
+h1{margin:0;max-width:10ch;font-size:clamp(44px,14vw,76px);line-height:.92;font-weight:850;letter-spacing:-.025em}
+header p{margin:12px 0 0;font-size:19px}
+
+/* One panel per app, edge to edge. Phone and upright tablet: stacked. Sideways: side by side. A new app only needs a new <li>. */
+.apps{flex:1;list-style:none;margin:0;padding:0;display:grid;grid-auto-rows:1fr}
+.apps li{display:grid;min-height:210px}
+.app{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center;padding:22px;background:var(--bg);color:var(--fg);text-decoration:none;-webkit-tap-highlight-color:transparent}
+.app b,.app span{position:relative;z-index:1;max-width:46%}
+.app b{font-size:clamp(28px,8.8vw,54px);line-height:.95;font-weight:800;letter-spacing:-.015em}
+.app span{margin-top:10px;font-size:clamp(15px,4vw,20px);line-height:1.25}
+.app svg{position:absolute;right:0;bottom:0;width:54%;height:94%;overflow:visible}
+.app:focus-visible{outline:5px solid var(--fg);outline-offset:-10px}
+
+@media (min-width:640px) and (orientation:landscape){
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 28px;padding:26px 30px 20px}
+  h1{max-width:none;font-size:clamp(40px,6vw,76px)}
+  header p{margin:0}
+  .apps{grid-template-columns:repeat(auto-fit,minmax(270px,1fr));}
+  .apps li{min-height:300px}
+  .app{justify-content:flex-start;padding:28px 30px}
+  .app b,.app span{max-width:16ch}
+  .app b{font-size:clamp(32px,3.7vw,54px)}
+  .app span{max-width:26ch;font-size:clamp(16px,1.5vw,20px)}
+  .app svg{left:0;width:100%;height:62%}
+}
+
+/* The pictures answer a touch or the mouse: portraits bob, dice tip, the tail waves. */
+.mv{transform-box:fill-box;transform-origin:50% 100%;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.app:is(:hover,:active,:focus-visible) .mv{transform:var(--to)}
+@media (prefers-reduced-motion:reduce){.mv{transition:none}.app .mv{transform:none!important}}
 </style>
 </head>
 <body>
-<main>
+<header>
 <h1>Mario's Misc Apps</h1>
-<ul>
-<li><a href="family-tree/" style="--c:#4f7a3a"><b>Family Tree</b><span>The LoCoco and Peritore family tree, with a map, films and posters.</span></a></li>
-<li><a href="left-right-center/" style="--c:#c8322b"><b>Left Right Center</b><span>Pass-and-play dice game for 3 to 12 players on one phone.</span></a></li>
-<li><a href="rainbow-lagoon/" style="--c:#9a7be0"><b>Rainbow Lagoon</b><span>Unicorn and mermaid learning games for little kids.</span></a></li>
+<p>Family things and games.</p>
+</header>
+
+<ul class="apps">
+
+<li><a class="app" href="family-tree/" style="--bg:#1f5a3c;--fg:#fff6dc">
+<b>Family Tree</b><span>The tree, the map, the films and the posters.</span>
+<svg viewBox="0 0 400 360" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+<ellipse cx="200" cy="420" rx="1500" ry="110" fill="#174a30"/>
+<g fill="#4aa05a"><circle cx="110" cy="150" r="72"/><circle cx="290" cy="150" r="72"/><circle cx="200" cy="100" r="88"/><circle cx="200" cy="175" r="80"/></g>
+<g fill="#7cc35f"><circle cx="150" cy="78" r="46"/><circle cx="258" cy="84" r="42"/><circle cx="84" cy="138" r="34"/><circle cx="318" cy="142" r="34"/></g>
+<path d="M172 336C186 300 184 262 180 236L220 236C216 262 214 300 228 336Z" fill="#7a4a24"/>
+<g fill="none" stroke="#7a4a24" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="16" d="M200 250V205M200 215C160 205 138 190 134 160M200 215C240 205 262 190 266 160"/><path stroke-width="9" d="M134 160C110 135 90 120 86 92M134 160C150 130 160 110 164 74M266 160C250 130 240 110 236 74M266 160C290 135 310 120 314 92"/></g>
+<g class="mv" style="--to:translateY(-7px)">
+<g><circle cx="86" cy="92" r="25" fill="#fff6dc"/><circle cx="86" cy="86" r="8" fill="#c8552f"/><path d="M70 107a16 14 0 0 1 32 0z" fill="#c8552f"/></g>
+<g transform="translate(78 -20)"><circle cx="86" cy="92" r="25" fill="#fff6dc"/><circle cx="86" cy="86" r="8" fill="#2f6fb5"/><path d="M70 107a16 14 0 0 1 32 0z" fill="#2f6fb5"/></g>
+<g transform="translate(150 -20)"><circle cx="86" cy="92" r="25" fill="#fff6dc"/><circle cx="86" cy="86" r="8" fill="#a13f78"/><path d="M70 107a16 14 0 0 1 32 0z" fill="#a13f78"/></g>
+<g transform="translate(228 0)"><circle cx="86" cy="92" r="25" fill="#fff6dc"/><circle cx="86" cy="86" r="8" fill="#b57a12"/><path d="M70 107a16 14 0 0 1 32 0z" fill="#b57a12"/></g>
+</g>
+<g class="mv" style="--to:translateY(-4px)">
+<g transform="translate(35.2 45.2) scale(1.15)"><circle cx="86" cy="100" r="25" fill="#fff6dc"/><circle cx="86" cy="94" r="8" fill="#1f5a3c"/><path d="M70 115a16 14 0 0 1 32 0z" fill="#1f5a3c"/></g>
+<g transform="translate(167.2 45.2) scale(1.15)"><circle cx="86" cy="100" r="25" fill="#fff6dc"/><circle cx="86" cy="94" r="8" fill="#5b3aa8"/><path d="M70 115a16 14 0 0 1 32 0z" fill="#5b3aa8"/></g>
+</g>
+<g transform="translate(92.5 103) scale(1.25)"><circle cx="86" cy="100" r="25" fill="#ffc93c"/><circle cx="86" cy="94" r="8" fill="#231942"/><path d="M70 115a16 14 0 0 1 32 0z" fill="#231942"/></g>
+</svg></a></li>
+
+<li><a class="app" href="left-right-center/" style="--bg:#1238e0;--fg:#ffffff">
+<b>Left Right Center</b><span>Dice game for 3 to 12 players on one phone.</span>
+<svg viewBox="0 0 400 360" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+<ellipse cx="200" cy="430" rx="1500" ry="130" fill="#0b259e"/>
+<g><ellipse cx="318" cy="316" rx="48" ry="17" fill="#c98a00"/><path d="M270 304h96v12h-96z" fill="#c98a00"/><ellipse cx="318" cy="304" rx="48" ry="17" fill="#ffd400"/><ellipse cx="312" cy="290" rx="48" ry="17" fill="#c98a00"/><path d="M264 278h96v12h-96z" fill="#c98a00"/><ellipse cx="312" cy="278" rx="48" ry="17" fill="#ffd400"/><ellipse cx="320" cy="264" rx="48" ry="17" fill="#c98a00"/><path d="M272 252h96v12h-96z" fill="#c98a00"/><ellipse cx="320" cy="252" rx="48" ry="17" fill="#ffd400"/><ellipse cx="320" cy="252" rx="30" ry="9" fill="none" stroke="#c98a00" stroke-width="4"/></g>
+<g font-family="Grandstander,Arial,sans-serif" font-weight="900" font-size="92" text-anchor="middle">
+<g class="mv" style="--to:rotate(-9deg)"><g transform="rotate(-12 94 254)"><rect x="36" y="204" width="116" height="116" rx="24" fill="#b9c6ff"/><rect x="36" y="196" width="116" height="116" rx="24" fill="#fff"/><text x="94" y="291" fill="#0a6be0">L</text></g></g>
+<g class="mv" style="--to:rotate(7deg) translateY(-10px)"><g transform="translate(0 16) rotate(9 182 116)"><rect x="124" y="66" width="116" height="116" rx="24" fill="#b9c6ff"/><rect x="124" y="58" width="116" height="116" rx="24" fill="#fff"/><text x="182" y="153" fill="#e6003d">C</text></g></g>
+<g class="mv" style="--to:rotate(10deg)"><g transform="rotate(5 214 262)"><rect x="158" y="212" width="112" height="112" rx="24" fill="#b9c6ff"/><rect x="158" y="204" width="112" height="112" rx="24" fill="#fff"/><text x="214" y="297" fill="#d95f00">R</text></g></g>
+</g>
+</svg></a></li>
+
+<li><a class="app" href="rainbow-lagoon/" style="--bg:#ffb8de;--fg:#3b1f66">
+<b>Rainbow Lagoon</b><span>Unicorn and mermaid learning games for little kids.</span>
+<svg viewBox="0 0 400 360" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+<g fill="none" stroke-width="21"><path d="M20 310a180 180 0 0 1 360 0" stroke="#ff4f86"/><path d="M41 310a159 159 0 0 1 318 0" stroke="#ff9a3c"/><path d="M62 310a138 138 0 0 1 276 0" stroke="#ffd84a"/><path d="M83 310a117 117 0 0 1 234 0" stroke="#5ccb8a"/></g>
+<g class="mv" style="--to:rotate(8deg)">
+<path d="M146 330C146 262 186 240 194 176L226 176C234 240 270 262 270 330Z" fill="#6a3fc9"/>
+<path d="M210 190C168 176 120 146 104 78C150 74 196 100 210 142C224 100 270 74 316 78C300 146 252 176 210 190Z" fill="#8f63ea"/>
+<path d="M210 182C190 160 160 130 132 104M210 182C230 160 260 130 288 104" fill="none" stroke="#6a3fc9" stroke-width="5" stroke-linecap="round"/>
+<g fill="none" stroke="#a987f2" stroke-width="5" stroke-linecap="round"><path d="M196 214q7 9 14 0q7 9 14 0M186 240q8 10 16 0q8 10 16 0q8 10 16 0M176 268q9 11 18 0q9 11 18 0q9 11 18 0q9 11 18 0"/></g>
+</g>
+<path d="M-1000 304q25-20 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0V420H-1000Z" fill="#43ccdd"/>
+<path d="M-1025 330q25-16 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0V420H-1025Z" fill="#7fe0ea"/>
+<g fill="#fff"><path d="M60 40l6 15 15 6-15 6-6 15-6-15-15-6 15-6z"/><path d="M346 52l5 12 12 5-12 5-5 12-5-12-12-5 12-5z"/></g>
+</svg></a></li>
+
+<!-- To add an app: put its folder in this repository, copy the four lines below into the list and fill them in.
+     --bg is the panel color and --fg the text color. A picture is optional: an <svg viewBox="0 0 400 360"> like the ones above, after the text.
+
+<li><a class="app" href="my-app/" style="--bg:#c8322b;--fg:#ffffff">
+<b>My App</b><span>What it is, in one short line.</span>
+</a></li>
+-->
 </ul>
-</main>
 </body>
 </html>

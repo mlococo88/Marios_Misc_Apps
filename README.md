@@ -8,7 +8,7 @@ Personal apps that are not structural tools. Site: https://mlococo88.github.io/M
 | `left-right-center/` | Left Right Center: pass-and-play dice game | All-Structural, `apps/left-right-center/` |
 | `rainbow-lagoon/` | Rainbow Lagoon: unicorn and mermaid learning games | Portfolio, `rainbow-lagoon/` |
 
-`index.html` is the page that lists them. Add a card there for each new app.
+`index.html` is the splash page that lists them. To add an app, copy the block in the comment at the end of its list. The page loads nothing from outside this repository (its font is in `fonts/`).
 
 ## Notes for changes
 
