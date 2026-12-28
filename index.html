@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mario's Misc Apps</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f4ef;--card:#fff;--ink:#23211d;--muted:#625d54;--line:#d9d3c7}
+@media (prefers-color-scheme:dark){:root{--bg:#191815;--card:#24221e;--ink:#efebe3;--muted:#b0a99c;--line:#3d3932}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:960px;margin:0 auto;padding:clamp(28px,7vh,72px) 20px}
+h1{margin:0 0 24px;font-size:clamp(28px,5vw,40px);line-height:1.1;letter-spacing:-.02em}
+ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+a{display:block;height:100%;padding:20px;background:var(--card);border:1px solid var(--line);border-top:6px solid var(--c);border-radius:12px;color:inherit;text-decoration:none}
+a:hover{border-color:var(--c)}
+a:focus-visible{outline:3px solid var(--c);outline-offset:3px}
+b{display:block;margin-bottom:4px;font-size:20px}
+span{color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<h1>Mario's Misc Apps</h1>
+<ul>
+<li><a href="family-tree/" style="--c:#4f7a3a"><b>Family Tree</b><span>The LoCoco and Peritore family tree, with a map, films and posters.</span></a></li>
+<li><a href="left-right-center/" style="--c:#c8322b"><b>Left Right Center</b><span>Pass-and-play dice game for 3 to 12 players on one phone.</span></a></li>
+<li><a href="rainbow-lagoon/" style="--c:#9a7be0"><b>Rainbow Lagoon</b><span>Unicorn and mermaid learning games for little kids.</span></a></li>
+</ul>
+</main>
+</body>
+</html>

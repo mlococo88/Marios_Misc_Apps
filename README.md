@@ -1,1 +1,18 @@
-# Marios_Misc_Apps
+# Mario's Misc Apps
+
+Personal apps that are not structural tools. Site: https://mlococo88.github.io/Marios_Misc_Apps/
+
+| Folder | App | Came from |
+| --- | --- | --- |
+| `family-tree/` | Family Tree: the tree, the map, four films and printable posters | All-Structural, `apps/family-tree/` |
+| `left-right-center/` | Left Right Center: pass-and-play dice game | All-Structural, `apps/left-right-center/` |
+| `rainbow-lagoon/` | Rainbow Lagoon: unicorn and mermaid learning games | Portfolio, `rainbow-lagoon/` |
+
+`index.html` is the page that lists them. Add a card there for each new app.
+
+## Notes for changes
+
+- Plain HTML, JS and CSS. No build step and no install.
+- `fixlog/<app>.md` holds the history of changes and `pending/<app>.md` the open items. Read the pending log before changing an app, and add a fix log entry with each change.
+- All sites on `mlococo88.github.io` share one browser storage. Keep the existing storage names (`rl-...` for Rainbow Lagoon, `lrc-game-v1` for Left Right Center), or saved stickers and games are lost.
+- Rainbow Lagoon: raise `VERSION` in `sw.js` with each change to it, as the comment there says.
