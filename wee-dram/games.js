@@ -62,7 +62,7 @@ function mystery(kind) {
   const paper = () => { const shown = NOTES[kind](g.secret).filter(([n]) => n <= used() || g.over), next = NOTES[kind](g.secret).find(([n]) => n > used()); $('.paper').innerHTML = shown.map(([, t]) => `<p>${esc(t)}</p>`).join('') + (next && !g.over ? `<p class="more">More after ${plural(next[0] - used(), 'more question').replace('1 more', 'one more')}.</p>` : ''); };
   const paint = text => {
     const n = used(), last = n >= LIMIT; paper();
-    said.innerHTML = text || (n ? '' : `It could be any of ${g.pool.length} bottles. You have ten questions.`); $('.pips').innerHTML = Array.from({ length: LIMIT }, (_, i) => `<b class="${i < n ? 'gone' : ''}"></b>`).join('');
+    said.innerHTML = text || (n || g.over ? '' : `It could be any of ${g.pool.length} bottles. You have ten questions.`); $('.pips').innerHTML = Array.from({ length: LIMIT }, (_, i) => `<b class="${i < n ? 'gone' : ''}"></b>`).join('');
     if (g.over) return ending();
     const open = Q.map((q, i) => ({ ...q, i, a: q.f(g.pool[0]) })).filter(q => g.pool.some(b => q.f(b) !== q.a)); if (!open.some(q => q.g === g.tab)) g.tab = open[0]?.g || g.tab;
     asking.innerHTML = last ? `<h2>Out of questions</h2><p>One guess left. Tap the bottle you think it is.</p>` : !open.length ? `<h2>${g.pool.length === 1 ? 'Only one is left' : 'No question splits these'}</h2><p>${g.pool.length === 1 ? 'Tap it to lift the bag.' : 'Tap the one you think it is.'}</p>`
