@@ -75,7 +75,7 @@ function season() {
 let bells = []; const scotBells = () => Date.UTC(+scotTime({ year: 'numeric' }) + 1, 0, 1); // the next one. Britain keeps Greenwich time in winter
 function armBells() {
   bells.forEach(clearTimeout); const now = Date.now(), a = scotBells(), b = new Date(new Date().getFullYear() + 1, 0, 1).getTime();
-  bells = [[a, true], [b, false]].filter(([t, s]) => t > now && t - now < 864e5 && (s || t !== a)).map(([t, s]) => setTimeout(() => { if (Date.now() - t > 6e4 || document.hidden) return; fireworks(26, true); auld(); navigator.vibrate?.([60, 60, 60]); toast(s ? 'Midnight in Edinburgh. Happy New Year!' : 'Happy New Year! Lang may yer lum reek.'); if (['scotland', 'shelf'].includes(here.v)) draw(); }, t - now));
+  bells = [[a, true], [b, false]].filter(([t, s]) => t > now && t - now < 864e5 && (s || t !== a)).map(([t, s]) => setTimeout(() => { if (Date.now() - t > 6e4 || document.hidden) return; if (!onAir()) { fireworks(26, true); auld(); } navigator.vibrate?.([60, 60, 60]); toast(s ? 'Midnight in Edinburgh. Happy New Year!' : 'Happy New Year! Lang may yer lum reek.'); if (['scotland', 'shelf'].includes(here.v) && !onAir()) draw(); }, t - now));
 }
 const untilBells = ms => { const m = Math.max(1, Math.ceil(ms / 6e4)), h = Math.floor(m / 60); return h ? `${h} h ${m % 60} min` : plural(m, 'minute'); };
 function bellsLine() { const left = scotBells() - Date.now(), first = scotTime({ month: 'numeric', day: 'numeric' }) === '1/1'; return left > 864e5 && !first ? '' : `<a class="due" href="#scotland">${first ? '<b>Happy New Year from Scotland.</b> Raise a glass with them.' : `<b>Midnight in Edinburgh is in ${untilBells(left)}.</b> Drink it in with them.`}</a>`; }
@@ -97,7 +97,7 @@ let flips = [], big = null, hush = 0, onBump = null, grav = [0, 0, 0];
 function jolted(e) {
   let a = e.acceleration; if (a?.x == null) { const g = e.accelerationIncludingGravity; if (g?.x == null) return; const v = [g.x, g.y, g.z]; grav = grav.map((o, i) => o * .85 + v[i] * .15); a = { x: v[0] - grav[0], y: v[1] - grav[1], z: v[2] - grav[2] }; }
   const m = Math.hypot(a.x, a.y, a.z), now = performance.now(); if (now < hush || document.hidden) return;
-  if (here.v === 'cheers') { if (m > 7) { hush = now + 1300; onBump?.(); } return; } // two phones that touch: one short knock
+  if (here.v === 'cheers' || here.v === 'scotland') { if (m > 7) { hush = now + 1300; onBump?.(); } return; } // two phones that touch: one short knock
   if (m < 13 || S.sway === false || !(here.v === 'shelf' || here.v === 'pick' || here.v === 'play' && !here.a) || $('#dlg').open || document.activeElement?.matches('input,textarea,select')) return;
   if (big && a.x * big.x + a.y * big.y + a.z * big.z < 0) flips.push(now); big = a; flips = flips.filter(t => now - t < 1100); if (flips.length < 3) return; // there, back, there, back
   flips = []; big = null; hush = now + 4500; navigator.vibrate?.(30); if (here.v === 'pick') $('#spin')?.click(); else { shaken = true; location.hash = '#pick'; }
@@ -119,22 +119,35 @@ function cheersPage(id) {
 }
 
 /* ---------- drink with Scotland ----------
-   The cameras are links, not windows inside the page: nothing is loaded from other sites, and no camera site learns who looks at the shelf. Found by a search on 2026-12-31; cameras come and go. */
+   The cameras play in the page (Mario, 2026-12-31). Only YouTube allows that, so each one is a YouTube stream; the last field is what follows /embed/ in its address. Nothing is asked of YouTube before he taps one.
+   Checked with YouTube on 2026-12-31: live, and may be shown in other pages. A stream that is started anew gets a new address, so these need replacing now and then. (The address that should always find a channel's live stream did not work for Stornoway.) */
 const CAMS = [
-  ['The Royal Mile, Edinburgh', 'The High Street, up toward the castle.', 'blend', 'https://worldcams.tv/united-kingdom/edinburgh/royal-mile'],
-  ['Loch Ness', 'Watch the water. If anything moves, you saw it first.', 'highland', 'https://www.skylinewebcams.com/en/webcam/united-kingdom/scotland/inverness/loch-ness.html'],
-  ['Glen Coe', 'The mountains, and whatever weather they are having.', 'highland', 'https://www.vision-environnement.com/en/webcam/scotland/highland/2050-glencoe/'],
-  ['Oban harbour', 'Ferries coming and going, a short walk from the distillery.', 'highland', 'https://www.oban.org.uk/webcams/'],
-  ['The island harbours', 'The ferry piers of the west coast and the islands.', 'island', 'https://www.cmassets.co.uk/live-webcams/'],
-  ['More of Scotland', 'A longer list, Stornoway among them.', '', 'https://www.skylinewebcams.com/en/webcam/united-kingdom/scotland.html'],
+  ...(Date.now() < Date.UTC(2027, 0, 1, 6) ? [['Edinburgh Castle, tonight', 'The Hogmanay fireworks at midnight, shown by the Daily Record.', 'blend', 'XXvnSZ96oAA']] : []),
+  ['Edinburgh', 'Arthur’s Seat and Salisbury Crags, above the old town.', 'blend', 'd2Ii5ybhbQY'],
+  ['Fort William', 'Loch Linnhe in the Highlands, at the foot of Ben Nevis.', 'highland', '2occtpoOu_w'],
+  ['Stornoway harbour', 'Ferries and weather on the Isle of Lewis.', 'island', 'XZRikJIqxs4'],
+  ['Millport', 'The seafront on the Isle of Cumbrae, in the Firth of Clyde.', 'island', 'tEnrH_QvOTs'],
+  ['Around Britain', 'From camera to camera, the Highlands, Edinburgh and Oban among them.', '', 'lyROWpLIBEY'],
 ];
+const ELSEWHERE = [['Loch Ness', 'https://www.skylinewebcams.com/en/webcam/united-kingdom/scotland/inverness/loch-ness.html'], ['Glen Coe', 'https://www.vision-environnement.com/en/webcam/scotland/highland/2050-glencoe/'], ['Oban harbour', 'https://www.oban.org.uk/webcams/']];
+const onAir = () => !!$('.onair'); // a camera is playing: do not redraw the page or cover it
+function airs(i) { // plays camera i in place of the landscape, or stops
+  const box = $('.scot .stagebox'); if (!box) return; $('.air', box)?.remove(); box.classList.toggle('onair', i != null); $$('.cams .see').forEach((x, k) => { x.setAttribute('aria-pressed', k === i); x.closest('li').classList.toggle('on', k === i); }); if (i == null) return;
+  const [n, , , v] = CAMS[i], el = document.createElement('div'); el.className = 'air'; el.innerHTML = `<div class="airbar"><p aria-live="polite"><b>${n}</b></p><button class="alt" id="airx">Stop</button></div>`;
+  const f = document.createElement('iframe'); f.title = `Live camera: ${n}`; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media'; f.allowFullscreen = true; // without a referrer YouTube answers "error 153"
+  f.src = `https://www.youtube-nocookie.com/embed/${v}${v.includes('?') ? '&' : '?'}autoplay=1&mute=1&playsinline=1&rel=0`; el.append(f); box.append(el); if (box.getBoundingClientRect().top < 0) box.scrollIntoView(); // on a phone held sideways it scrolls with the page
+  $('#airx').onclick = () => { airs(null); $$('.cams .see')[i].focus({ preventScroll: true }); };
+}
 function scotlandPage() {
   const awake = shelf().filter(b => b.opened), day0 = Math.floor(Date.now() / 864e5), forRegion = (r, i) => { const l = awake.filter(b => b.region === r).sort(byName); return l.length ? l[(day0 + i * 5) % l.length] : null; };
-  const clock = t => scotTime({ hour: 'numeric', minute: '2-digit' }, t).toLowerCase(), midnight = scotBells();
-  view.innerHTML = `<div class="page scot"><div class="stagebox" data-r="scot" style="${skyOf('blend')}${CHAR ? charPanel('blend', [{ smoke: 1 }]) : ''}">${back('#play')}${sceneSVG('blend')}</div><div class="pad"><h1 id="sck"></h1><p class="sub" id="scs"></p><div id="scb"></div><div class="row-btns" style="margin-top:18px"><a class="go" href="#cheers">Raise a glass</a></div>
-    <section class="sec"><h2>Look in on them</h2><p id="scl"></p><ul class="cams">${CAMS.map(([n, w, r, u], i) => { const b = r && forRegion(r, i); return `<li>${b ? `<a href="#b/${b.id}" aria-label="${esc(nameOf(b))}">${mini(b)}</a>` : bagSVG()}<div><h3><a href="${u}" target="_blank" rel="noopener noreferrer">${n}</a></h3><p>${w}</p>${b ? `<p class="hint">Goes with your ${esc(nameOf(b))}.</p>` : ''}</div></li>`; }).join('')}</ul><p class="hint">Each one opens on the site of whoever runs the camera, some with ads. If one is asleep, try the next.</p></section></div></div>`;
+  const clock = t => scotTime({ hour: 'numeric', minute: '2-digit' }, t).toLowerCase();
+  view.innerHTML = `<div class="page scot"><div class="stagebox" data-r="scot" style="${skyOf('blend')}${CHAR ? charPanel('blend', [{ smoke: 1 }]) : ''}">${back('#play')}${sceneSVG('blend')}</div><div class="pad"><h1 id="sck"></h1><p class="sub" id="scs"></p><div id="scb"></div><div class="row-btns" style="margin-top:18px"><a class="go" id="raise" href="#cheers">Raise a glass</a></div>
+    <section class="sec"><h2>Look in on them</h2><p id="scl"></p><ul class="cams">${CAMS.map(([n, w, r], i) => { const b = r && forRegion(r, i); return `<li>${b ? `<a href="#b/${b.id}" aria-label="${esc(nameOf(b))}">${mini(b)}</a>` : bagSVG()}<div><h3>${n}</h3><p>${w}</p>${b ? `<p class="hint">Goes with your ${esc(nameOf(b))}.</p>` : ''}</div><button class="see" aria-label="Watch ${n}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5l11 7-11 7z"/><path class="st" d="M7 7h10v10H7z"/></svg></button></li>`; }).join('')}</ul><p class="hint">They play from YouTube, and only once you tap one. If a camera is off, try the next.</p><p class="hint">These may only be shown on their own sites: ${ELSEWHERE.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${n}</a>`).join(', ')}.</p></section></div></div>`;
+  $$('.cams .see').forEach((x, i) => x.onclick = () => airs(x.getAttribute('aria-pressed') === 'true' ? null : i));
+  let n = 0; onBump = () => { play('clink'); navigator.vibrate?.([25, 30, 50]); toast(TOASTS[n++ % TOASTS.length][0]); }; rig = { stop() { onBump = null; rig = null; }, feel() {} }; // two phones knocked together clink here as well
+  $('#raise').onclick = e => { if (onAir()) { e.preventDefault(); if (!felt) askTilt(); hush = performance.now() + 700; onBump(); } };
   const tick = () => {
-    if (!$('#sck')) return; const now = Date.now(), light = sunAlt(EDINBURGH) > -.83, turn = nextSun(EDINBURGH, !light), h = scotHour(), left = midnight - now, same = clock(now) === new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(now).toLowerCase();
+    if (!$('#sck')) return; const now = Date.now(), light = sunAlt(EDINBURGH) > -.83, turn = nextSun(EDINBURGH, !light), h = scotHour(), left = scotBells() - now, same = clock(now) === new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(now).toLowerCase();
     const say = scotTime({ month: 'numeric', day: 'numeric' }) === '1/1' && h < 6 ? 'They are out first-footing.' : h >= 23 || h < 1 ? 'Last orders.' : h < 5 ? 'The pubs are shut and the foxes are out.' : h < 9 ? 'Porridge first.' : h < 12 ? 'A coffee, for now.' : h < 17 ? 'The pubs are open.' : 'The pubs are filling up.', c = `${clock(now)} in Edinburgh`;
     if ($('#sck').textContent !== c) { $('#sck').textContent = c; $('#scs').textContent = `${same ? '' : `${scotTime({ weekday: 'long' })}. `}${left > 0 && left < 432e5 ? 'Hogmanay, the last night of the year.' : say}`; $('#scl').textContent = light ? `It is light there until ${clock(turn)}.` : `It is dark there until ${clock(turn)}, so the towns show more than the hills.`; }
     const near = left > 0 && left < 864e5, s = Math.ceil(left / 1000), two = v => String(v).padStart(2, 0);

@@ -36,7 +36,7 @@ function read() {
 let S = read();
 function keep() { try { localStorage.setItem(KEY, JSON.stringify(S)); later(); return true; } catch { toast('This browser would not save that. Check that it is not in private mode or out of space.'); return false; } }
 function touch(b) { b.t = Math.max(Date.now(), b.t + 1 || 0); if (!S.bottles.includes(b)) S.bottles.push(b); return keep(); }
-addEventListener('storage', e => { if (e.key === KEY) { S = read(); stock(); setLook(); if (!$('form')) draw(); } }); // changed in another tab
+addEventListener('storage', e => { if (e.key === KEY) { S = read(); stock(); setLook(); if (!$('form') && !onAir()) draw(); } }); // changed in another tab
 const all = () => S.bottles.filter(b => !b.gone && !b.wish), wishes = () => S.bottles.filter(b => !b.gone && b.wish).sort(byName), shelf = () => all().filter(b => !b.finished), get = id => all().find(b => b.id === id);
 const sealed = b => !b.opened, saved = b => !b.opened && !b.finished && !!b.saving; // saved: sleeping, and kept for something
 const daysTo = d => Math.round((new Date(d + 'T12:00') - new Date().setHours(12, 0, 0, 0)) / 864e5), today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, 0)}-${String(d.getDate()).padStart(2, 0)}`; }, inDays = d => { const n = daysTo(d); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n > 1 ? `in ${n} days` : day(d + 'T12:00'); };
@@ -604,7 +604,7 @@ async function fresh() {
   try {
     const v = (await (await fetch(location.pathname, { cache: 'no-cache' })).text()).match(/app\.js\?v=(\w+)/)?.[1];
     if (!v || v === VERSION || sessionStorage.getItem('wee-dram-new') === v) return; // only one try for each version
-    if ($('form') || $('#dlg').open || here.v === 'b' || here.v === 'play') return; // not while he is typing, pouring or playing: the next time will do
+    if ($('form') || $('#dlg').open || here.v === 'b' || here.v === 'play' || onAir()) return; // not while he is typing, pouring, playing or watching a camera: the next time will do
     sessionStorage.setItem('wee-dram-new', v); location.reload();
   } catch {}
 }

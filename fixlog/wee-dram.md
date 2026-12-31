@@ -84,3 +84,14 @@
 - **Not checked:** the cameras (their sites could not be reached from the machine that built this), and knocking, shaking and tilting on real phones.
 - **Version:** `v=7`, now on ten lines of `index.html`.
 - **Check case:** on December 31, 2026 at 4:30 pm in New York the page says 9:30 pm in Edinburgh, 2:30:00 to the bells, dark until 8:44 am.
+
+## 2026-12-31 — branch: claude/charming-einstein-ifxcyi — the cameras of Scotland play inside the app   [no engineering calculation]
+- **Why (Mario, 2026-12-31):** "I want the live stream to open within the app, not bring me to a separate website, is that possible?"
+- **Where:** `CAMS`, `ELSEWHERE`, `airs()`, `onAir()` in `effects.js`; `.see`, `.air`, `.onair` in `style.css`; `frame-src` in `index.html`.
+- **Before:** six links to camera sites, one of them (the Royal Mile) switched off by its owner. **After:** YouTube streams that play in place of the landscape at the top of the page and stay there while the list scrolls: Edinburgh Castle for the Hogmanay fireworks (until January 1 only), Arthur's Seat, Fort William, Stornoway, Millport and a tour around Britain. Loch Ness, Glen Coe and Oban stay links in one line, as their sites do not allow it.
+- **While a camera plays:** "Raise a glass", or knocking two phones together, clinks without leaving the page; the fireworks and the tune at midnight stay away, so they do not cover the real ones; syncing, another tab or a new version of the app do not cut it off. Leaving the page stops it. It starts without sound, as browsers demand.
+- **Network:** `www.youtube-nocookie.com`, only after a tap on a camera. **Storage:** unchanged.
+- **Checked:** YouTube's own answer that each may be shown in other pages, and the real player opening each one in this page without an error. Five screen sizes from 320 to 1280 wide, a phone held sideways, both looks, Chrome and WebKit, the bells while a camera plays.
+- **Not checked:** the moving picture itself; its servers could not be reached from the machine that built this.
+- **Version:** `v=8`.
+- **Check case:** open Drink with Scotland and tap the round button beside Edinburgh: the picture appears at the top with "Stop" beside its name; scroll, and it stays. Tap Fort William: it takes over.
