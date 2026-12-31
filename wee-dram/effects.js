@@ -97,7 +97,7 @@ let flips = [], big = null, hush = 0, onBump = null, grav = [0, 0, 0];
 function jolted(e) {
   let a = e.acceleration; if (a?.x == null) { const g = e.accelerationIncludingGravity; if (g?.x == null) return; const v = [g.x, g.y, g.z]; grav = grav.map((o, i) => o * .85 + v[i] * .15); a = { x: v[0] - grav[0], y: v[1] - grav[1], z: v[2] - grav[2] }; }
   const m = Math.hypot(a.x, a.y, a.z), now = performance.now(); if (now < hush || document.hidden) return;
-  if (here.v === 'cheers' || here.v === 'scotland') { if (m > 7) { hush = now + 1300; onBump?.(); } return; } // two phones that touch: one short knock
+  if (['cheers', 'scotland', 'bar'].includes(here.v)) { if (m > (here.v === 'bar' ? 4 : 7)) { hush = now + 1300; onBump?.(); } return; } // two phones that touch: one short knock
   if (m < 13 || S.sway === false || !(here.v === 'shelf' || here.v === 'pick' || here.v === 'play' && !here.a) || $('#dlg').open || document.activeElement?.matches('input,textarea,select')) return;
   if (big && a.x * big.x + a.y * big.y + a.z * big.z < 0) flips.push(now); big = a; flips = flips.filter(t => now - t < 1100); if (flips.length < 3) return; // there, back, there, back
   flips = []; big = null; hush = now + 4500; navigator.vibrate?.(30); if (here.v === 'pick') $('#spin')?.click(); else { shaken = true; location.hash = '#pick'; }
@@ -107,13 +107,12 @@ addEventListener('devicemotion', jolted);
 /* ---------- cheers: two phones, tapped together ---------- */
 const TOASTS = [['Slàinte mhath!', 'Say it: SLAN-cha VA. Good health.'], ['Lang may yer lum reek.', 'Long may your chimney smoke.'], ['Here’s tae us.', 'Wha’s like us? Damn few, and they’re a’ deid.'], ['Slàinte mhòr!', 'Say it: SLAN-cha VOR. Great health, one better.'], ['May the best ye’ve ever seen be the worst ye’ll ever see.', 'And the rest of the glass to that.']];
 function cheersPage(id) {
-  const last = shelf().filter(b => b.opened).sort((a, b) => (b.pours.at(-1)?.t || 0) - (a.pours.at(-1)?.t || 0))[0], b = get(id) || last, col = WHISKY[b?.color] || WHISKY[2]; let n = 0, a = 0, v = 0, raf = 0;
-  view.innerHTML = `<div class="picker game">${top_('Cheers', 'Two phones, one each. Knock them together, gently.')}<button class="clinker" id="clk" aria-label="Clink"><svg viewBox="-70 -14 140 116" aria-hidden="true"><clipPath id="ckc"><path d="${DRAM.in}"/></clipPath><path d="${DRAM.path}" fill="#fff" fill-opacity=".1"/><g clip-path="url(#ckc)"><rect class="ckw" x="-90" y="38" width="180" height="90" fill="${col}"/></g><path d="M-17 34C-19 48-14 58-9 62" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round" opacity=".7"/><path d="${DRAM.path}" fill="none" stroke="#dbe7e8" stroke-width="1.500"/></svg></button>
+  const last = shelf().filter(b => b.opened).sort((a, b) => (b.pours.at(-1)?.t || 0) - (a.pours.at(-1)?.t || 0))[0], b = get(id) || last, col = WHISKY[b?.color] || WHISKY[2]; let n = 0;
+  view.innerHTML = `<div class="picker game">${top_('Cheers', 'Two phones, one each. Knock them together, gently.')}<button class="clinker" id="clk" aria-label="Clink"></button>
     <div class="asking said" aria-live="polite"><h2>${b ? esc(nameOf(b)) : 'Something golden'}</h2><p>No second phone? Tap the glass.</p></div><div class="asking"><div class="row-btns"><a class="alt" href="#scotland">Drink with Scotland</a></div></div></div>`;
-  const g = $('#clk'), w = $('.ckw', g), tick = () => { if (!w.isConnected) return; v += (-slant - a) * .05; v *= .94; a = Math.max(-26, Math.min(26, a + v)); w.setAttribute('transform', `rotate(${a.toFixed(1)} 0 38)`); raf = Math.abs(v) > .04 || Math.abs(a + slant) > .2 ? requestAnimationFrame(tick) : 0; }, stir = () => { if (!raf && !calm.matches) raf = requestAnimationFrame(tick); };
-  rig = { stop() { onBump = null; rig = null; }, feel: stir };
-  onBump = () => { play('clink'); navigator.vibrate?.([25, 30, 50]); v = n % 2 ? 5 : -5; stir(); const [t, s] = TOASTS[n++ % TOASTS.length]; $('.said').innerHTML = `<h2>${t}</h2><p>${s}</p>`; if (calm.matches) return;
-    g.firstChild.animate([{ transform: 'none' }, { transform: `translateX(${n % 2 ? 16 : -16}px) rotate(${n % 2 ? 9 : -9}deg)`, offset: .18 }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.2,.9,.3,1.3)' });
+  const g = $('#clk'), glass = liveGlass(g, col);
+  rig = { stop() { onBump = null; rig = null; }, feel: glass.stir };
+  onBump = () => { glass.knock(); const [t, s] = TOASTS[n++ % TOASTS.length]; $('.said').innerHTML = `<h2>${t}</h2><p>${s}</p>`; if (calm.matches) return;
     const r = g.getBoundingClientRect(), l = Array.from({ length: 26 }, () => ({ x: r.left + r.width / 2 + some(-20, 20), y: r.top + r.height * .24, vx: some(-150, 150), vy: some(-330, -120), r: some(1.5, 4) })); sheet(1.7, (x, t, dt, W, H, al) => { x.fillStyle = col; x.globalAlpha = Math.min(1, (1.7 - t) * 1.5); for (const d of l) { d.vy += 620 * dt; d.x += d.vx * dt; d.y += d.vy * dt; x.beginPath(); x.arc(d.x, d.y, d.r, 0, 7); x.fill(); } x.globalAlpha = 1; }, { asked: true }); };
   g.onclick = () => { if (!felt) askTilt(); if (performance.now() < hush) return; hush = performance.now() + 700; onBump(); };
 }
@@ -130,18 +129,16 @@ const CAMS = [
   ['Around Britain', 'From camera to camera, the Highlands, Edinburgh and Oban among them.', '', 'lyROWpLIBEY'],
 ];
 const ELSEWHERE = [['Loch Ness', 'https://www.skylinewebcams.com/en/webcam/united-kingdom/scotland/inverness/loch-ness.html'], ['Glen Coe', 'https://www.vision-environnement.com/en/webcam/scotland/highland/2050-glencoe/'], ['Oban harbour', 'https://www.oban.org.uk/webcams/']];
-const onAir = () => !!$('.onair'); // a camera is playing: do not redraw the page or cover it
 function airs(i) { // plays camera i in place of the landscape, or stops
   const box = $('.scot .stagebox'); if (!box) return; $('.air', box)?.remove(); box.classList.toggle('onair', i != null); $$('.cams .see').forEach((x, k) => { x.setAttribute('aria-pressed', k === i); x.closest('li').classList.toggle('on', k === i); }); if (i == null) return;
   const [n, , , v] = CAMS[i], el = document.createElement('div'); el.className = 'air'; el.innerHTML = `<div class="airbar"><p aria-live="polite"><b>${n}</b></p><button class="alt" id="airx">Stop</button></div>`;
-  const f = document.createElement('iframe'); f.title = `Live camera: ${n}`; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media'; f.allowFullscreen = true; // without a referrer YouTube answers "error 153"
-  f.src = `https://www.youtube-nocookie.com/embed/${v}${v.includes('?') ? '&' : '?'}autoplay=1&mute=1&playsinline=1&rel=0`; el.append(f); box.append(el); if (box.getBoundingClientRect().top < 0) box.scrollIntoView(); // on a phone held sideways it scrolls with the page
+  el.append(tube(v, `Live camera: ${n}`)); box.append(el); $('#tobar').href = '#bar/' + v; if (box.getBoundingClientRect().top < 0) box.scrollIntoView(); // on a phone held sideways it scrolls with the page
   $('#airx').onclick = () => { airs(null); $$('.cams .see')[i].focus({ preventScroll: true }); };
 }
 function scotlandPage() {
   const awake = shelf().filter(b => b.opened), day0 = Math.floor(Date.now() / 864e5), forRegion = (r, i) => { const l = awake.filter(b => b.region === r).sort(byName); return l.length ? l[(day0 + i * 5) % l.length] : null; };
   const clock = t => scotTime({ hour: 'numeric', minute: '2-digit' }, t).toLowerCase();
-  view.innerHTML = `<div class="page scot"><div class="stagebox" data-r="scot" style="${skyOf('blend')}${CHAR ? charPanel('blend', [{ smoke: 1 }]) : ''}">${back('#play')}${sceneSVG('blend')}</div><div class="pad"><h1 id="sck"></h1><p class="sub" id="scs"></p><div id="scb"></div><div class="row-btns" style="margin-top:18px"><a class="go" id="raise" href="#cheers">Raise a glass</a></div>
+  view.innerHTML = `<div class="page scot"><div class="stagebox" data-r="scot" style="${skyOf('blend')}${CHAR ? charPanel('blend', [{ smoke: 1 }]) : ''}">${back('#play')}${sceneSVG('blend')}</div><div class="pad"><h1 id="sck"></h1><p class="sub" id="scs"></p><div id="scb"></div><div class="row-btns" style="margin-top:18px"><a class="go" id="raise" href="#cheers">Raise a glass</a><a class="alt" id="tobar" href="#bar">Bar TV</a></div>
     <section class="sec"><h2>Look in on them</h2><p id="scl"></p><ul class="cams">${CAMS.map(([n, w, r], i) => { const b = r && forRegion(r, i); return `<li>${b ? `<a href="#b/${b.id}" aria-label="${esc(nameOf(b))}">${mini(b)}</a>` : bagSVG()}<div><h3>${n}</h3><p>${w}</p>${b ? `<p class="hint">Goes with your ${esc(nameOf(b))}.</p>` : ''}</div><button class="see" aria-label="Watch ${n}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5l11 7-11 7z"/><path class="st" d="M7 7h10v10H7z"/></svg></button></li>`; }).join('')}</ul><p class="hint">They play from YouTube, and only once you tap one. If a camera is off, try the next.</p><p class="hint">These may only be shown on their own sites: ${ELSEWHERE.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${n}</a>`).join(', ')}.</p></section></div></div>`;
   $$('.cams .see').forEach((x, i) => x.onclick = () => airs(x.getAttribute('aria-pressed') === 'true' ? null : i));
   let n = 0; onBump = () => { play('clink'); navigator.vibrate?.([25, 30, 50]); toast(TOASTS[n++ % TOASTS.length][0]); }; rig = { stop() { onBump = null; rig = null; }, feel() {} }; // two phones knocked together clink here as well

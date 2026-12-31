@@ -95,3 +95,11 @@
 - **Not checked:** the moving picture itself; its servers could not be reached from the machine that built this.
 - **Version:** `v=8`.
 - **Check case:** open Drink with Scotland and tap the round button beside Edinburgh: the picture appears at the top with "Stop" beside its name; scroll, and it stays. Tap Fort William: it takes over.
+
+## 2026-12-31 — branch: claude/charming-einstein-ifxcyi — bar TV   [no engineering calculation]
+- **Why (Mario, 2026-12-31):** picked from a list of ideas for the YouTube player: "3, 5, 6 go". This is 3; the jukebox (5) and the distillery tours (6) follow.
+- **Where:** `tv.js`, new: `tube()` (the one place that makes a YouTube player), `liveGlass()` (moved here from the Cheers page), `barTV()`. Page `#bar`, from Drink with Scotland and from the back room.
+- **What:** the camera fills the screen; on the bar below it are the time in Edinburgh, the countdown on Hogmanay, a bottle and a glass. The bottle is the last one poured this evening, or an open one from where the camera is; a tap changes it. A tap on the glass, or a knock against the tablet, clinks (a softer knock is enough here than on the Cheers page). Arrows change the camera. It asks for the full screen and keeps the tablet from going to sleep, where the browser allows that.
+- **Storage and network:** unchanged. **Version:** `v=9`, now on eleven lines of `index.html`.
+- **Checked:** six screen sizes from 320 x 640 to 1366 x 768, both looks, midnight while it is on. **Not checked:** knocking on a real tablet, and staying awake.
+- **Check case:** Drink with Scotland, play Edinburgh, tap "Bar TV": the same camera goes on, and the bar shows the time in Edinburgh.

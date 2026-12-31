@@ -166,7 +166,7 @@ function draw() {
   skyTime(); (VIEWS[here.v] || VIEWS.shelf)(here.a);
   $$('.look', view).forEach(x => x.onclick = () => { switchLook(CHAR ? 'poster' : 'char'); $('.look')?.focus({ preventScroll: true }); });
   $$('.panel,.stagebox', view).forEach(p => eyes.observe(p)); setSky();
-  for (const a of $$('#nav a')) a.dataset.v === ({ prices: 'ledger', sync: 'ledger', wishes: 'add', want: 'add', pick: 'play', cheers: 'play', scotland: 'play' }[here.v] || here.v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  for (const a of $$('#nav a')) a.dataset.v === ({ prices: 'ledger', sync: 'ledger', wishes: 'add', want: 'add', pick: 'play', cheers: 'play', scotland: 'play', bar: 'play' }[here.v] || here.v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
 }
 function go() {
   const n = parse(), was = here;
@@ -481,6 +481,7 @@ let wx = 'any', openOnly = true, tickT;
 VIEWS.play = a => playRoom(a); // games.js
 VIEWS.sync = () => syncPage(); // sync.js
 VIEWS.cheers = a => cheersPage(a); VIEWS.scotland = () => scotlandPage(); // effects.js
+VIEWS.bar = a => barTV(a); // tv.js
 VIEWS.pick = () => {
   const has = shelf().filter(b => !saved(b)), kept = shelf().length - has.length;
   view.innerHTML = `<div class="picker picks">${back('#play')}<div class="pagehead"><h1>What will it be?</h1><p class="sub">${has.length ? WEATHER[wx].d : 'Put a few bottles on the shelf first, then come back.'}</p>${has.length ? `<fieldset class="wx"><legend>How is it outside?</legend>${Object.entries(WEATHER).map(([k, w]) => `<label><input type="radio" name="wx" value="${k}"${k === wx ? ' checked' : ''}><span>${w.n}</span></label>`).join('')}</fieldset>` : ''}</div>${has.length ? `<div class="reel">${CHAR ? photo('highland') : ''}<div class="wxs"></div><div class="strip"></div></div><div class="pagehead"><button class="go" id="spin" style="width:100%">Pick my dram</button></div><div class="verdict" aria-live="polite"></div><div class="pagehead"><label class="chk"><input type="checkbox" id="oo"${openOnly ? ' checked' : ''}> Only bottles that are already awake</label></div>` : '<div class="pagehead"><a class="go" href="#add">Add a bottle</a></div>'}</div>`;

@@ -80,7 +80,7 @@ async function oneRound() {
   return !G.woe;
 }
 function showNew(ids) { // what came in goes on the screen, but not while he is in the middle of something
-  if ($('form') || $('#dlg').open || ['play', 'pick', 'map', 'sync', 'scotland', 'cheers'].includes(here.v) || $('#undo') || document.activeElement?.matches('textarea,input:not([type=checkbox],[type=radio])')) { if (here.v === 'shelf' && $('.panels')) { arrive = false; panels(); } return; }
+  if ($('form') || $('#dlg').open || ['play', 'pick', 'map', 'sync', 'scotland', 'cheers', 'bar'].includes(here.v) || $('#undo') || document.activeElement?.matches('textarea,input:not([type=checkbox],[type=radio])')) { if (here.v === 'shelf' && $('.panels')) { arrive = false; panels(); } return; }
   if (here.v === 'b' && !ids.has(here.a)) return; const y = scrollY; rig?.stop(); rig = null; arrive = false; draw(); scrollTo(0, y);
 }
 const tellNav = () => { const a = $('#nav [data-v=ledger]'), bad = !!G.woe && !passing(G.woe); a.classList.toggle('woe', bad); bad ? a.setAttribute('aria-label', 'Ledger, syncing has stopped') : a.removeAttribute('aria-label'); };
