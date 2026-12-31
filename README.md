@@ -17,4 +17,4 @@ Personal apps that are not structural tools. Site: https://mlococo88.github.io/M
 - `fixlog/<app>.md` holds the history of changes and `pending/<app>.md` the open items. Read the pending log before changing an app, and add a fix log entry with each change.
 - All sites on `mlococo88.github.io` share one browser storage. Keep the existing storage names (`rl-...` for Rainbow Lagoon, `lrc-game-v1` for Left Right Center, `wee-dram-v1`, `wee-dram-github` and the photo store `wee-dram-photos` for Wee Dram), or saved stickers, games and bottles are lost.
 - Rainbow Lagoon: raise `VERSION` in `sw.js` with each change to it, as the comment there says.
-- Wee Dram: raise `v` in the twelve style and script lines of its `index.html` with each change to it, or phones keep running the old files.
+- Wee Dram: raise `v` in the thirteen style and script lines of its `index.html` with each change to it, or phones keep running the old files.

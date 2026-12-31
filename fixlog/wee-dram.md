@@ -112,3 +112,12 @@
 - **Storage:** `best.roulette` in `wee-dram-v1`. **Version:** `v=10`, now on twelve lines of `index.html`.
 - **Checked:** five screen sizes, both looks, ten spins paid right at each, reduced motion (no turning, straight to the answer), WebKit. **Not checked:** a swipe on a real phone.
 - **Check case:** Games, Bottle roulette, Spin: the name below the wheel is the bottle under the pointer.
+
+## 2026-12-31 — branch: claude/charming-einstein-ifxcyi — pub jukebox and distillery tours   [no engineering calculation]
+- **Why (Mario, 2026-12-31):** "3, 5, 6 go", from a list of ideas for the YouTube player. These are 5 and 6.
+- **Where:** `films.js`, new: every YouTube address in one place (`CAMS` moved here from `effects.js`). `tv.js`: `hears()`, `tour()`, `tourStamp()`, `jukebox()`, `jukePlay()`. The map page in `app.js`, tasting night in `games.js`, `sync.js`.
+- **Jukebox (`#jukebox`):** ten records, one for each region. It suggests the one that goes with the last bottle poured, or with the region he has most of. It plays in a corner that stays while he moves about the app, one record after another. On a tasting night "Music for this table" picks by the bottles on the table; in a blind one it always plays the dance band, so it gives nothing away. A camera or a tour stops it.
+- **Tours:** "Take the tour" on the card of 120 distilleries on the map. Ten minutes of it, or four fifths of a shorter film, puts a dated stamp in the passport. Skipping ahead does not count. He can stop and carry on later from the same place.
+- **Storage:** `tours` (synced, the earlier day wins) and `seenTo` (this device only) in `wee-dram-v1`. **Version:** `v=11`, now on thirteen lines of `index.html`.
+- **Checked:** with a stand-in for the player, at five sizes and in both looks; two devices exchanging stamps through a pretend GitHub; WebKit; all 136 addresses answer that they may be embedded; the real player answers when asked to report. **Not checked:** the pictures and sound themselves (the video servers cannot be reached from here), and whether an iPhone wants a tap on the player before it makes a sound (the app says so if nothing starts within six seconds).
+- **Check case:** Map, Islay, Ardbeg, Take the tour: the film plays on the card and "Stamp in 9:59" counts down.

@@ -75,7 +75,7 @@ function season() {
 let bells = []; const scotBells = () => Date.UTC(+scotTime({ year: 'numeric' }) + 1, 0, 1); // the next one. Britain keeps Greenwich time in winter
 function armBells() {
   bells.forEach(clearTimeout); const now = Date.now(), a = scotBells(), b = new Date(new Date().getFullYear() + 1, 0, 1).getTime();
-  bells = [[a, true], [b, false]].filter(([t, s]) => t > now && t - now < 864e5 && (s || t !== a)).map(([t, s]) => setTimeout(() => { if (Date.now() - t > 6e4 || document.hidden) return; if (!onAir()) { fireworks(26, true); auld(); } navigator.vibrate?.([60, 60, 60]); toast(s ? 'Midnight in Edinburgh. Happy New Year!' : 'Happy New Year! Lang may yer lum reek.'); if (['scotland', 'shelf'].includes(here.v) && !onAir()) draw(); }, t - now));
+  bells = [[a, true], [b, false]].filter(([t, s]) => t > now && t - now < 864e5 && (s || t !== a)).map(([t, s]) => setTimeout(() => { if (Date.now() - t > 6e4 || document.hidden) return; if (!onAir()) { fireworks(26, true); if (!jukeOn()) auld(); } navigator.vibrate?.([60, 60, 60]); toast(s ? 'Midnight in Edinburgh. Happy New Year!' : 'Happy New Year! Lang may yer lum reek.'); if (['scotland', 'shelf'].includes(here.v) && !onAir()) draw(); }, t - now));
 }
 const untilBells = ms => { const m = Math.max(1, Math.ceil(ms / 6e4)), h = Math.floor(m / 60); return h ? `${h} h ${m % 60} min` : plural(m, 'minute'); };
 function bellsLine() { const left = scotBells() - Date.now(), first = scotTime({ month: 'numeric', day: 'numeric' }) === '1/1'; return left > 864e5 && !first ? '' : `<a class="due" href="#scotland">${first ? '<b>Happy New Year from Scotland.</b> Raise a glass with them.' : `<b>Midnight in Edinburgh is in ${untilBells(left)}.</b> Drink it in with them.`}</a>`; }
@@ -120,14 +120,6 @@ function cheersPage(id) {
 /* ---------- drink with Scotland ----------
    The cameras play in the page (Mario, 2026-12-31). Only YouTube allows that, so each one is a YouTube stream; the last field is what follows /embed/ in its address. Nothing is asked of YouTube before he taps one.
    Checked with YouTube on 2026-12-31: live, and may be shown in other pages. A stream that is started anew gets a new address, so these need replacing now and then. (The address that should always find a channel's live stream did not work for Stornoway.) */
-const CAMS = [
-  ...(Date.now() < Date.UTC(2027, 0, 1, 6) ? [['Edinburgh Castle, tonight', 'The Hogmanay fireworks at midnight, shown by the Daily Record.', 'blend', 'XXvnSZ96oAA']] : []),
-  ['Edinburgh', 'Arthur’s Seat and Salisbury Crags, above the old town.', 'blend', 'd2Ii5ybhbQY'],
-  ['Fort William', 'Loch Linnhe in the Highlands, at the foot of Ben Nevis.', 'highland', '2occtpoOu_w'],
-  ['Stornoway harbour', 'Ferries and weather on the Isle of Lewis.', 'island', 'XZRikJIqxs4'],
-  ['Millport', 'The seafront on the Isle of Cumbrae, in the Firth of Clyde.', 'island', 'tEnrH_QvOTs'],
-  ['Around Britain', 'From camera to camera, the Highlands, Edinburgh and Oban among them.', '', 'lyROWpLIBEY'],
-];
 const ELSEWHERE = [['Loch Ness', 'https://www.skylinewebcams.com/en/webcam/united-kingdom/scotland/inverness/loch-ness.html'], ['Glen Coe', 'https://www.vision-environnement.com/en/webcam/scotland/highland/2050-glencoe/'], ['Oban harbour', 'https://www.oban.org.uk/webcams/']];
 function airs(i) { // plays camera i in place of the landscape, or stops
   const box = $('.scot .stagebox'); if (!box) return; $('.air', box)?.remove(); box.classList.toggle('onair', i != null); $$('.cams .see').forEach((x, k) => { x.setAttribute('aria-pressed', k === i); x.closest('li').classList.toggle('on', k === i); }); if (i == null) return;

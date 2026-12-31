@@ -10,7 +10,8 @@ const nameOf = b => [b.maker, String(b.expr) === String(b.maker) ? '' : b.expr].
 const distOf = b => DISTILLERIES.find(d => d.name === b.dist);
 
 /* ---------- the record ----------
-   { v, bottles: [...], nights: [...] (tasting nights, games.js), look, still, sound, sway (feels tilting, shaking and knocks), sky (here | scot), tagged, best, saved }
+   { v, bottles: [...], nights: [...] (tasting nights, games.js), look, still, sound, sway (feels tilting, shaking and knocks), sky (here | scot), tagged, best, saved,
+     tours { distillery: when he got its stamp }, seenTo { distillery: [how far into the film, how much of it he has seen], seconds, this device only } }
    bottle: id, maker, expr, age, abv, size (ml), dist, region, smoke, rich, color, look, boxed,
            opened, finished (when, or 0; 1 = opened, nobody knows when),
            price (paid, $), worths [{t, v}] (his own figure for a full one, $, newest last, v null = back to the usual price),
@@ -29,9 +30,10 @@ function clean(b) {
     pours: Array.isArray(b.pours) ? b.pours.slice(-500).map(p => ({ t: num(p && p.t, 0, 9e15, 0), ...(p && p.w ? { w: str(p.w, 120) } : {}) })) : [],
     wish: !!b.wish, max: num(b.max, 0, 1e7, null), saving: str(b.saving, 80), until: /^\d{4}-\d\d-\d\d$/.test(b.until) ? b.until : '', photo: /^[\w-]{1,60}\.jpg$/.test(b.photo) ? b.photo : '', t: num(b.t, 0, 9e15, 0), gone: !!b.gone };
 }
+const cleanTours = o => Object.fromEntries(Object.entries(o || {}).filter(([k, t]) => DISTILLERIES.some(d => d.name === k) && t > 0).map(([k, t]) => [k, +t]));
 function read() {
-  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && Array.isArray(j.bottles)) return { v: 1, bottles: j.bottles.map(clean), nights: (Array.isArray(j.nights) ? j.nights : []).map(cleanNight), look: j.look === 'char' ? 'char' : 'poster', still: !!j.still, sky: j.sky === 'scot' ? 'scot' : 'here', sound: j.sound !== false, tagged: !!j.tagged, best: Object.fromEntries(Object.entries(j.best || {}).filter(([k, v]) => /^\w{1,12}$/.test(k) && v > 0).map(([k, v]) => [k, +v])), sway: typeof j.sway === 'boolean' ? j.sway : null, saved: +j.saved || 0 }; } catch {}
-  return { v: 1, bottles: [], nights: [], look: 'poster', sound: true, best: {}, saved: 0 };
+  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && Array.isArray(j.bottles)) return { v: 1, bottles: j.bottles.map(clean), nights: (Array.isArray(j.nights) ? j.nights : []).map(cleanNight), look: j.look === 'char' ? 'char' : 'poster', still: !!j.still, sky: j.sky === 'scot' ? 'scot' : 'here', sound: j.sound !== false, tagged: !!j.tagged, best: Object.fromEntries(Object.entries(j.best || {}).filter(([k, v]) => /^\w{1,12}$/.test(k) && v > 0).map(([k, v]) => [k, +v])), tours: cleanTours(j.tours), seenTo: Object.fromEntries(Object.entries(j.seenTo || {}).filter(([k, v]) => TOURS[k] && Array.isArray(v) && v.length === 2 && v.every(x => x >= 0)).map(([k, v]) => [k, v.map(Number)])), sway: typeof j.sway === 'boolean' ? j.sway : null, saved: +j.saved || 0 }; } catch {}
+  return { v: 1, bottles: [], nights: [], look: 'poster', sound: true, best: {}, tours: {}, seenTo: {}, saved: 0 };
 }
 let S = read();
 function keep() { try { localStorage.setItem(KEY, JSON.stringify(S)); later(); return true; } catch { toast('This browser would not save that. Check that it is not in private mode or out of space.'); return false; } }
@@ -166,7 +168,7 @@ function draw() {
   skyTime(); (VIEWS[here.v] || VIEWS.shelf)(here.a);
   $$('.look', view).forEach(x => x.onclick = () => { switchLook(CHAR ? 'poster' : 'char'); $('.look')?.focus({ preventScroll: true }); });
   $$('.panel,.stagebox', view).forEach(p => eyes.observe(p)); setSky();
-  for (const a of $$('#nav a')) a.dataset.v === ({ prices: 'ledger', sync: 'ledger', wishes: 'add', want: 'add', pick: 'play', cheers: 'play', scotland: 'play', bar: 'play' }[here.v] || here.v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  for (const a of $$('#nav a')) a.dataset.v === ({ prices: 'ledger', sync: 'ledger', wishes: 'add', want: 'add', pick: 'play', cheers: 'play', scotland: 'play', bar: 'play', jukebox: 'play' }[here.v] || here.v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
 }
 function go() {
   const n = parse(), was = here;
@@ -247,7 +249,7 @@ VIEWS.b = id => {
   <section><h2><label for="notes">Notes</label></h2><textarea id="notes" placeholder="Who gave it to you, what it went with, whether you would buy it again.">${esc(b.notes)}</textarea></section>
   <section><h2>Photo</h2><div id="snap"></div></section>
   <section id="drams"></section>
-  ${d ? `<section><h2>${esc(d.name)}</h2><p>${esc([d.fact, `Founded in ${d.year}.`].filter(Boolean).join(' '))}</p><p style="margin-top:8px"><a href="#map/${encodeURIComponent(d.name)}">See it on the map</a></p></section>` : ''}
+  ${d ? `<section><h2>${esc(d.name)}</h2><p>${esc([d.fact, `Founded in ${d.year}.`].filter(Boolean).join(' '))}</p><p style="margin-top:8px"><a href="#map/${encodeURIComponent(d.name)}">${TOURS[d.name] ? 'Tour it, or see it on the map' : 'See it on the map'}</a></p></section>` : ''}
   <section><dl class="facts">${b.bought ? `<dt>Bought</dt><dd>${day(b.bought + 'T12:00')}</dd>` : ''}<dt>Bottle</dt><dd>${b.size} ml</dd>${b.opened > 1 ? `<dt>Woken</dt><dd>${day(b.opened)}</dd>` : ''}${b.saving && b.opened ? `<dt>Was saved for</dt><dd>${esc(b.saving)}</dd>` : ''}</dl></section>
   <div class="row-btns"><a class="alt" href="#edit/${b.id}">Edit</a><button class="alt" id="again">Add another</button><button class="plain" id="rm">Remove</button></div></div></article>`;
   const coo = () => { const n = +$('#coos').value; $$('.coos svg').forEach((s, i) => s.classList.toggle('y', i < n)); $('#cs').textContent = COOWORDS[n]; $('#cz').hidden = !n; $('#coos').setAttribute('aria-valuetext', n ? `${n} out of 5 coos` : 'Not rated'); };
@@ -416,6 +418,7 @@ const AREAS = { // rough outlines, drawn over the coast: [lon, lat]
   speyside: [[-3.8,57.75],[-2.86,57.75],[-2.86,57.42],[-3.05,57.2],[-3.6,57.2],[-3.72,57.42]],
 };
 const MAPV = [0, 0, 345, 480];
+const toursIn = r => { const l = DISTILLERIES.filter(d => d.region === r && TOURS[d.name]), n = l.filter(d => S.tours[d.name]).length; return !l.length ? '' : n ? `You have toured ${n} of the ${l.length} that have a film.` : `${l.length === 1 ? 'One of them has a film' : `${l.length} of them have a film`} of a tour. Tap one.`; };
 VIEWS.map = a => {
   const own = {}; for (const b of shelf()) if (b.dist) (own[b.dist] ??= []).push(b);
   const d0 = DISTILLERIES.find(d => d.name === a); let region = d0 ? d0.region : AREAS[a] || a === 'highland' ? a : '', dist = d0?.name || '', vb = [...MAPV], anim;
@@ -449,14 +452,17 @@ VIEWS.map = a => {
     const f = t => { if (!map.isConnected) return; const u = Math.min(1, (t - t0) / dur), e = 1 - (1 - u) ** 3; vb = from.map((v, i) => v + (to[i] - v) * e); map.setAttribute('viewBox', vb.map(v => v.toFixed(2)).join(' ')); map.style.setProperty('--z', ((vb[2] / MAPV[2]) ** .75).toFixed(3)); if (u < 1) anim = requestAnimationFrame(f); else dots(); }; anim = requestAnimationFrame(f);
   }
   function info() {
+    rig?.stop(); rig = null; // a tour that was playing goes with its card
     const mi = $('#mi'), c = counts();
-    const card = () => { const d = DISTILLERIES.find(x => x.name === dist); if (!d) return ''; const bs = own[d.name] || []; return `<div class="dcard"><h2>${esc(d.name)}</h2>${d.say ? `<p class="say" style="margin:0">Say it: ${esc(d.say)}</p>` : ''}<p>${d.fact ? esc(d.fact) + ' ' : ''}Founded in ${d.year}.</p>${bs.length ? `<ul class="log">${bs.map(b => `<li><a href="#b/${b.id}">${esc(nameOf(b))}</a><span>${STATES[stateOf(b)][0]}</span></li>`).join('')}</ul>` : `<p>None of yours come from here yet.</p>`}<p><a class="alt" href="#edit/d:${encodeURIComponent(d.name)}">Add one from here</a></p></div>`; };
+    const card = () => { const d = DISTILLERIES.find(x => x.name === dist); if (!d) return ''; const bs = own[d.name] || []; return `<div class="dcard"><h2>${esc(d.name)}</h2>${d.say ? `<p class="say" style="margin:0">Say it: ${esc(d.say)}</p>` : ''}<p>${d.fact ? esc(d.fact) + ' ' : ''}Founded in ${d.year}.</p>${tourBox(d)}${bs.length ? `<ul class="log">${bs.map(b => `<li><a href="#b/${b.id}">${esc(nameOf(b))}</a><span>${STATES[stateOf(b)][0]}</span></li>`).join('')}</ul>` : `<p>None of yours come from here yet.</p>`}<p><a class="alt" href="#edit/d:${encodeURIComponent(d.name)}">Add one from here</a></p></div>`; };
     if (region) { const list = seen(region).sort((p, q) => (own[q.name]?.length || 0) - (own[p.name]?.length || 0) || p.name.localeCompare(q.name)), n = list.filter(d => own[d.name]).length;
-      mi.innerHTML = `<h1>${REGIONS[region].name}</h1><p class="sub">${REGIONS[region].line}. You have bottles from ${n} of its ${plural(list.length, 'distiller').replace(/distillers?$/, list.length === 1 ? 'distillery' : 'distilleries')} on this map.</p>${card()}<div class="names">${list.map(d => `<button data-n="${esc(d.name)}" class="${own[d.name] ? 'has' : ''}"${d.name === dist ? ' aria-current="true"' : ''}>${esc(d.name)}</button>`).join('')}</div>`;
-    } else { const n = Object.keys(own).length, got = Object.keys(REGIONS).filter(r => c[r]);
-      mi.innerHTML = `<h1>Your Scotland</h1><p class="sub">${n ? `Your shelf reaches ${n} of the ${DISTILLERIES.length} distilleries on this map.` : `There are ${DISTILLERIES.length} distilleries on this map and you have none of them yet.`} Tap a region to go closer.</p><section class="sec"><h2>Passport</h2><p>${got.length === Object.keys(REGIONS).length ? 'Every page is stamped.' : `Still to visit: ${Object.keys(REGIONS).filter(r => !c[r]).map(r => REGIONS[r].name).join(', ')}.`}</p><div class="stamps">${Object.keys(REGIONS).map((r, i) => stamp(r, c[r], i)).join('')}</div></section>`; }
+      mi.innerHTML = `<h1>${REGIONS[region].name}</h1><p class="sub">${REGIONS[region].line}. You have bottles from ${n} of its ${plural(list.length, 'distiller').replace(/distillers?$/, list.length === 1 ? 'distillery' : 'distilleries')} on this map.</p>${dist ? '' : `<p class="sub">${toursIn(region)}</p>`}${card()}<div class="names">${list.map(d => `<button data-n="${esc(d.name)}" class="${own[d.name] ? 'has' : ''}${S.tours[d.name] ? ' toured' : ''}"${S.tours[d.name] ? ` aria-label="${esc(d.name)}, toured"` : ''}${d.name === dist ? ' aria-current="true"' : ''}>${esc(d.name)}</button>`).join('')}</div>`;
+    } else { const n = Object.keys(own).length, got = Object.keys(REGIONS).filter(r => c[r]), toured = Object.entries(S.tours).sort((a, b) => b[1] - a[1]);
+      mi.innerHTML = `<h1>Your Scotland</h1><p class="sub">${n ? `Your shelf reaches ${n} of the ${DISTILLERIES.length} distilleries on this map.` : `There are ${DISTILLERIES.length} distilleries on this map and you have none of them yet.`} Tap a region to go closer.</p><section class="sec"><h2>Passport</h2><p>${got.length === Object.keys(REGIONS).length ? 'Every page is stamped.' : `Still to visit: ${Object.keys(REGIONS).filter(r => !c[r]).map(r => REGIONS[r].name).join(', ')}.`}</p><div class="stamps">${Object.keys(REGIONS).map((r, i) => stamp(r, c[r], i)).join('')}</div></section><section class="sec"><h2>Tours taken</h2><p>${toured.length ? `${toured.length} of the ${Object.keys(TOURS).length} distilleries that have a film.` : `Go to a distillery on the map and take its tour: ${Object.keys(TOURS).length} of them have a film. Each one you see leaves a stamp here.`}</p>${toured.length ? `<div class="stamps tours">${toured.map(([k, t], i) => `<button style="--i:${i}" data-tr="${esc(k)}">${tourStamp(DISTILLERIES.find(d => d.name === k), t, 'stamp')}</button>`).join('')}</div>` : ''}</section>`; }
     $$('.stamps', mi).forEach(s => entrance(s));
     $$('[data-n]', mi).forEach(x => x.onclick = () => { dist = x.dataset.n; $('#dots').classList.remove('fresh'); dots(); info(); $('.dcard')?.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); });
+    if ($('#tour', mi)) $('#tour', mi).onclick = () => tour(DISTILLERIES.find(d => d.name === dist));
+    $$('[data-tr]', mi).forEach(x => x.onclick = () => { dist = x.dataset.tr; region = DISTILLERIES.find(d => d.name === dist).region; zoom(); info(); scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); });
     $$('[data-st]', mi).forEach(x => x.onclick = () => { const r = x.dataset.st; if (AREAS[r] || r === 'highland') { region = r; dist = ''; zoom(); info(); scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); } else { filter = { q: REGIONS[r].name, s: 'all' }; shelfAt = { y: 0, rows: {} }; location.hash = c[r] ? '#shelf' : '#add'; } });
   }
   map.onclick = e => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(map.getScreenCTM().inverse());
@@ -481,7 +487,7 @@ let wx = 'any', openOnly = true, tickT;
 VIEWS.play = a => playRoom(a); // games.js
 VIEWS.sync = () => syncPage(); // sync.js
 VIEWS.cheers = a => cheersPage(a); VIEWS.scotland = () => scotlandPage(); // effects.js
-VIEWS.bar = a => barTV(a); // tv.js
+VIEWS.bar = a => barTV(a); VIEWS.jukebox = () => jukebox(); // tv.js
 VIEWS.pick = () => {
   const has = shelf().filter(b => !saved(b)), kept = shelf().length - has.length;
   view.innerHTML = `<div class="picker picks">${back('#play')}<div class="pagehead"><h1>What will it be?</h1><p class="sub">${has.length ? WEATHER[wx].d : 'Put a few bottles on the shelf first, then come back.'}</p>${has.length ? `<fieldset class="wx"><legend>How is it outside?</legend>${Object.entries(WEATHER).map(([k, w]) => `<label><input type="radio" name="wx" value="${k}"${k === wx ? ' checked' : ''}><span>${w.n}</span></label>`).join('')}</fieldset>` : ''}</div>${has.length ? `<div class="reel">${CHAR ? photo('highland') : ''}<div class="wxs"></div><div class="strip"></div></div><div class="pagehead"><button class="go" id="spin" style="width:100%">Pick my dram</button></div><div class="verdict" aria-live="polite"></div><div class="pagehead"><label class="chk"><input type="checkbox" id="oo"${openOnly ? ' checked' : ''}> Only bottles that are already awake</label></div>` : '<div class="pagehead"><a class="go" href="#add">Add a bottle</a></div>'}</div>`;
@@ -605,7 +611,7 @@ async function fresh() {
   try {
     const v = (await (await fetch(location.pathname, { cache: 'no-cache' })).text()).match(/app\.js\?v=(\w+)/)?.[1];
     if (!v || v === VERSION || sessionStorage.getItem('wee-dram-new') === v) return; // only one try for each version
-    if ($('form') || $('#dlg').open || here.v === 'b' || here.v === 'play' || onAir()) return; // not while he is typing, pouring, playing or watching a camera: the next time will do
+    if ($('form') || $('#dlg').open || here.v === 'b' || here.v === 'play' || onAir() || jukeOn()) return; // not while he is typing, pouring, playing, watching or listening: the next time will do
     sessionStorage.setItem('wee-dram-new', v); location.reload();
   } catch {}
 }
