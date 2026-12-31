@@ -11,9 +11,10 @@ const nameOf = b => [b.maker, String(b.expr) === String(b.maker) ? '' : b.expr].
 const distOf = b => DISTILLERIES.find(d => d.name === b.dist);
 
 /* ---------- the record ----------
-   { v, bottles: [...], sound, tilt, saved }
+   { v, bottles: [...], look, still, sound, tilt, tagged, saved }
    bottle: id, maker, expr, age, abv, size, level (ml), dist, region, smoke, rich, color, look, boxed, opened, finished,
-           price, bought, notes, tags, coos, pours [{t, ml}], t = last change, gone = removed.
+           price (paid, $), worths [{t, v}] (his own figure for a full one, $, newest last, v null = back to the usual price),
+           bought, notes, tags, coos, pours [{t, ml}], t = last change, gone = removed.
    Two copies are joined bottle by bottle: the one with the newer t wins. A removed bottle stays in the list as gone, so it stays removed. */
 const num = (v, lo, hi, d) => { const n = +v; return v !== '' && v != null && isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
 const str = (v, n) => String(v ?? '').slice(0, n);
@@ -23,10 +24,11 @@ function clean(b) {
     dist: DISTILLERIES.some(d => d.name === b.dist) ? b.dist : null, region: REGIONS[b.region] ? b.region : 'world', smoke: Math.round(num(b.smoke, 0, 5, 0)), rich: Math.round(num(b.rich, 0, 5, 2)),
     color: Math.round(num(b.color, 0, 5, 2)), look: str(b.look, 60), boxed: !!b.boxed, opened: num(b.opened, 0, 9e15, 0), finished: num(b.finished, 0, 9e15, 0), price: num(b.price, 0, 1e7, null), bought: /^\d{4}-\d\d-\d\d$/.test(b.bought) ? b.bought : '',
     notes: str(b.notes, 4000), tags: Array.isArray(b.tags) ? b.tags.filter(t => TAGS.includes(t)) : [], coos: Math.round(num(b.coos, 0, 5, 0)),
+    worths: Array.isArray(b.worths) ? b.worths.slice(-60).map(w => ({ t: num(w && w.t, 0, 9e15, 0), v: num(w && w.v, 0, 1e7, null) })) : [],
     pours: Array.isArray(b.pours) ? b.pours.slice(-500).map(p => ({ t: num(p && p.t, 0, 9e15, 0), ml: num(p && p.ml, 0, 6000, 0) })) : [], t: num(b.t, 0, 9e15, 0), gone: !!b.gone };
 }
 function read() {
-  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && Array.isArray(j.bottles)) return { v: 1, bottles: j.bottles.map(clean), look: j.look === 'char' ? 'char' : 'poster', still: !!j.still, sound: j.sound !== false, tilt: !!j.tilt, saved: +j.saved || 0 }; } catch {}
+  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && Array.isArray(j.bottles)) return { v: 1, bottles: j.bottles.map(clean), look: j.look === 'char' ? 'char' : 'poster', still: !!j.still, sound: j.sound !== false, tilt: !!j.tilt, tagged: !!j.tagged, saved: +j.saved || 0 }; } catch {}
   return { v: 1, bottles: [], look: 'poster', sound: true, tilt: false, saved: 0 };
 }
 let S = read();
@@ -37,6 +39,21 @@ const all = () => S.bottles.filter(b => !b.gone), shelf = () => all().filter(b =
 const sealed = b => !b.opened;
 const counts = () => { const c = {}; for (const r in REGIONS) c[r] = 0; for (const b of shelf()) c[b.region]++; return c; };
 const fromCatalog = c => clean({ maker: c.maker, expr: c.expr, age: c.age, abv: c.abv, dist: c.dist, region: c.region, smoke: c.smoke, rich: c.rich, color: c.color, look: c.look });
+
+/* ---------- what it is worth ----------
+   His own figure when he has given one, else the usual shop price from the catalog, which is only a rough guide and is always shown with "about". */
+const USUAL = new Map(CATALOG.map(c => [`${c.maker}|${c.expr}`, c.usd]));
+const usual = b => { const p = USUAL.get(`${b.maker}|${b.expr}`); return p ? Math.round(p * (b.size >= 700 && b.size <= 750 ? 1 : (b.size / 750) ** .85)) : null; }; // by the ml a small bottle costs more, a big one less
+const noted = b => b.worths.at(-1)?.v ?? null, worth = b => noted(b) ?? usual(b), inside = b => worth(b) * b.level / b.size;
+const money = v => '$' + (v < 10 && v % 1 ? v.toFixed(2) : Math.round(v).toLocaleString('en-US')), about = (b, v = worth(b)) => (noted(b) == null ? 'about ' : '') + money(v);
+const sum = (list, f) => list.reduce((s, b) => s + (f(b) || 0), 0);
+const dollars = s => { s = s.replace(/[$\s]/g, '').replace(/,(?=\d{1,2}$)/, '.').replace(/,/g, ''); return s === '' ? null : /^(\d+\.?\d*|\.\d+)$/.test(s) ? Math.min(1e7, Math.round(s * 100) / 100) : NaN; }; // null: left empty, NaN: not a price
+function setWorth(b, v) { const l = b.worths.at(-1); if (l && day(l.t) === day(Date.now())) l.v = v; else b.worths.push({ t: Date.now(), v }); touch(b); } // one figure a day is enough
+const priceBox = (id, b, k, more = '') => `<input id="${id}" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" value="${(k === 'paid' ? b.price : noted(b)) ?? ''}" placeholder="${k === 'paid' ? '' : usual(b) ?? ''}" ${more}>`;
+function savePrice(el, b) {
+  const v = dollars(el.value), was = el.dataset.k === 'paid' ? b.price : noted(b); if (Number.isNaN(v)) { el.setAttribute('aria-invalid', 'true'); toast('Type a price like 85 or 62.50.'); return; }
+  el.removeAttribute('aria-invalid'); el.value = v ?? ''; if (v === was) return; if (el.dataset.k === 'paid') { b.price = v; touch(b); } else setWorth(b, v);
+}
 
 /* ---------- the look: a railway poster, or peat and char ---------- */
 function setLook() { CHAR = S.look === 'char'; document.documentElement.toggleAttribute('data-still', !!S.still); document.documentElement.dataset.look = S.look; $('meta[name=theme-color]').content = CHAR ? '#15110e' : '#17313b'; $('#defs').innerHTML = `<defs>${bottleClips()}${CHAR ? charDefs() : ''}</defs>`; }
@@ -131,7 +148,7 @@ function draw() {
   (VIEWS[here.v] || VIEWS.shelf)(here.a);
   $$('.look', view).forEach(x => x.onclick = () => { switchLook(CHAR ? 'poster' : 'char'); $('.look')?.focus({ preventScroll: true }); });
   $$('.panel,.stagebox', view).forEach(p => eyes.observe(p));
-  for (const a of $$('#nav a')) a.dataset.v === here.v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  for (const a of $$('#nav a')) a.dataset.v === (here.v === 'prices' ? 'ledger' : here.v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
 }
 function go() {
   const n = parse(), was = here;
@@ -170,7 +187,7 @@ function panels() {
   const list = shelf().filter(b => st(b) && hit(b)), el = $('.panels');
   el.innerHTML = Object.keys(REGIONS).map(r => {
     const bs = list.filter(b => b.region === r).sort(byName); if (!bs.length) return '';
-    return `<section class="panel${bs.length < 7 ? ' half' : ''}" style="${skyOf(r)}${CHAR ? charPanel(r, bs) : ''}"><header><h2>${REGIONS[r].name}</h2><p>${plural(bs.length, 'bottle')}. ${REGIONS[r].line}</p></header>${sceneSVG(r)}<div class="ledge"></div><div class="dim"></div><ul class="row" data-r="${r}">${bs.map((b, i) => `<li style="--i:${i}"><a class="bt" href="#b/${b.id}" data-b="${b.id}">${bottleSVG(b)}<span><b>${esc(b.maker)}</b><i>${esc(b.expr === b.maker ? '' : b.expr)}</i></span></a></li>`).join('')}</ul></section>`;
+    return `<section class="panel${bs.length < 7 ? ' half' : ''}" style="${skyOf(r)}${CHAR ? charPanel(r, bs) : ''}"><header><h2>${REGIONS[r].name}</h2><p>${plural(bs.length, 'bottle')}. ${REGIONS[r].line}</p></header>${sceneSVG(r)}<div class="ledge"></div><div class="dim"></div><ul class="row" data-r="${r}">${bs.map((b, i) => `<li style="--i:${i}"><a class="bt" href="#b/${b.id}" data-b="${b.id}">${bottleSVG(b)}${S.tagged && worth(b) ? `<em class="tag">${money(worth(b))}</em>` : ''}<span><b>${esc(b.maker)}</b><i>${esc(b.expr === b.maker ? '' : b.expr)}</i></span></a></li>`).join('')}</ul></section>`;
   }).join('') || `<div class="none"><h2>No, not that one</h2><p>${q.length ? `Nothing on the shelf matches “${esc(filter.q)}”.` : 'No bottles like that just now.'}</p>${q.length ? `<a class="go" href="#add/${encodeURIComponent(filter.q)}">Add it</a>` : ''}</div>`;
   const half = $$('.half', el); if (half.length % 2) half.at(-1).classList.remove('half'); // no gap beside the last one on wide screens
   gather(); wake();
@@ -203,19 +220,21 @@ VIEWS.b = id => {
   const b = get(id); if (!b) { view.innerHTML = `<div class="page pad"><h1>That bottle is not here</h1><p class="sub">It may have been removed on this device.</p><p style="margin-top:18px"><a class="go" href="#shelf">Back to the shelf</a></p></div>`; return; }
   const d = distOf(b), r = REGIONS[b.region], rg = ring(), at = rg.indexOf(b), prev = at >= 0 && rg.length > 1 && rg.at(at - 1), next = prev && rg[(at + 1) % rg.length];
   const step = (x, c, w, p) => x ? `<a class="step ${c}" href="#b/${x.id}" aria-label="${w}: ${esc(nameOf(x))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg></a>` : '';
-  view.innerHTML = `<article class="one"><div class="stagebox" style="${skyOf(b.region)}${CHAR ? charPanel(b.region, [b]) : ''}">${back(b.finished ? '#ledger' : '#shelf')}<div class="read" aria-live="off"><b></b><span></span></div>${step(prev, 'prev', 'Previous', 'M15 5l-7 7 7 7')}${step(next, 'next', 'Next', 'M9 5l7 7-7 7')}${sceneSVG(b.region)}<svg id="stage" viewBox="0 0 360 380" preserveAspectRatio="xMidYMax meet" role="img" aria-label="${esc(nameOf(b))}"></svg></div>
+  view.innerHTML = `<article class="one"><div class="stagebox" style="${skyOf(b.region)}${CHAR ? charPanel(b.region, [b]) : ''}">${back(b.finished ? '#ledger' : '#shelf')}<div class="read" aria-live="off"><b></b><span></span><em></em></div>${step(prev, 'prev', 'Previous', 'M15 5l-7 7 7 7')}${step(next, 'next', 'Next', 'M9 5l7 7-7 7')}${sceneSVG(b.region)}<svg id="stage" viewBox="0 0 360 380" preserveAspectRatio="xMidYMax meet" role="img" aria-label="${esc(nameOf(b))}"></svg></div>
   <div class="info"><header><h1>${esc(b.maker)}<small>${esc(b.expr === b.maker ? '' : b.expr)}</small></h1><p class="meta">${[r.name, b.age ? `${b.age} years old` : 'no age given', b.abv ? `${b.abv}%` : ''].filter(Boolean).join(', ')}</p>${d?.say ? `<p class="say">Say it: ${esc(d.say)}</p>` : ''}</header>
   <div class="pourbox" id="pb"></div>
   <section><h2>How many coos?</h2><div class="coos"><div class="c" aria-hidden="true">${`<svg viewBox="-2 0 68 60">${COO}</svg>`.repeat(5)}</div><input type="range" id="coos" min="0" max="5" step="1" value="${b.coos}" aria-label="Rating in coos"></div><p class="coosay"><span id="cs"></span> <button class="plain" id="cz">Clear</button></p></section>
+  <section><h2>What it is worth</h2><div class="f"><div class="h"><label class="t" for="worth">Worth now, $</label>${priceBox('worth', b, 'worth', 'enterkeyhint="done" aria-describedby="wsay"')}</div><div class="h"><label class="t" for="paid">Paid, $</label>${priceBox('paid', b, 'paid', 'enterkeyhint="done"')}</div></div><div id="wsay" aria-live="polite"></div></section>
   <section><h2>What is in there?</h2><div class="tags">${TAGS.map(t => `<label><input type="checkbox" value="${esc(t)}"${b.tags.includes(t) ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div></section>
   <section><h2><label for="notes">Notes</label></h2><textarea id="notes" placeholder="Who gave it to you, what it went with, whether you would buy it again.">${esc(b.notes)}</textarea></section>
   ${d ? `<section><h2>${esc(d.name)}</h2><p>${esc([d.fact, `Founded in ${d.year}.`].filter(Boolean).join(' '))}</p><p style="margin-top:8px"><a href="#map/${encodeURIComponent(d.name)}">See it on the map</a></p></section>` : ''}
   <section id="hist"></section>
-  <section><dl class="facts">${b.price != null ? `<dt>Paid</dt><dd>$${b.price}</dd>` : ''}${b.bought ? `<dt>Bought</dt><dd>${day(b.bought + 'T12:00')}</dd>` : ''}<dt>Bottle</dt><dd>${b.size} ml</dd><dt>Seal</dt><dd>${b.opened > 1 ? `Opened ${day(b.opened)}` : b.opened ? 'Open' : 'Unopened'}</dd>${b.finished ? `<dt>Finished</dt><dd>${day(b.finished)}</dd>` : ''}</dl></section>
+  <section><dl class="facts">${b.bought ? `<dt>Bought</dt><dd>${day(b.bought + 'T12:00')}</dd>` : ''}<dt>Bottle</dt><dd>${b.size} ml</dd><dt>Seal</dt><dd>${b.opened > 1 ? `Opened ${day(b.opened)}` : b.opened ? 'Open' : 'Unopened'}</dd>${b.finished ? `<dt>Finished</dt><dd>${day(b.finished)}</dd>` : ''}</dl></section>
   <div class="row-btns"><a class="alt" href="#edit/${b.id}">Edit</a><button class="alt" id="again">Add another</button>${b.finished ? '<button class="alt" id="un">Put it back on the shelf</button>' : ''}<button class="plain" id="rm">Remove</button></div></div></article>`;
   const coo = () => { const n = +$('#coos').value; $$('.coos svg').forEach((s, i) => s.classList.toggle('y', i < n)); $('#cs').textContent = COOWORDS[n]; $('#cz').hidden = !n; $('#coos').setAttribute('aria-valuetext', n ? `${n} out of 5 coos` : 'Not rated'); };
   coo(); $('#coos').oninput = coo; $('#cz').onclick = () => { $('#coos').value = 0; coo(); $('#coos').onchange(); $('#coos').focus(); }; $('#coos').onchange = () => { b.coos = +$('#coos').value; touch(b); if (b.coos === 5) play('coo'); };
   $$('.tags input').forEach(i => i.onchange = () => { b.tags = $$('.tags input:checked').map(x => x.value); touch(b); });
+  for (const el of [$('#worth'), $('#paid')]) { el.onchange = () => { savePrice(el, b); worthSay(b); }; el.onkeydown = e => { if (e.key === 'Enter') el.blur(); }; }
   let nt; const saveNotes = () => { clearTimeout(nt); const v = $('#notes')?.value; if (v != null && v !== b.notes) { b.notes = str(v, 4000); touch(b); } }; $('#notes').oninput = () => { clearTimeout(nt); nt = setTimeout(saveNotes, 500); }; $('#notes').onblur = saveNotes;
   $('#again').onclick = () => { const n = clean({ ...b, id: uid(), level: b.size, opened: 0, finished: 0, pours: [], boxed: false, bought: '' }); touch(n); toast(`Another ${b.maker} is on the shelf.`); location.hash = '#b/' + n.id; };
   if ($('#un')) $('#un').onclick = () => { b.finished = 0; touch(b); draw(); };
@@ -227,6 +246,13 @@ VIEWS.b = id => {
 };
 addEventListener('keydown', e => { if (here.v === 'b' && /^Arrow(Left|Right)$/.test(e.key) && !e.target.closest?.('input,textarea,select,dialog')) $(e.key === 'ArrowRight' ? '.step.next' : '.step.prev')?.click(); });
 function history_(b) { const h = $('#hist'); if (h) h.innerHTML = b.pours.length ? `<h2>Drams from this bottle</h2><ul class="log">${b.pours.slice(-8).reverse().map(p => `<li><span>${day(p.t)}</span><span>${oz(p.ml)} oz</span></li>`).join('')}</ul>` : ''; }
+
+function worthSay(b) {
+  const el = $('#wsay'); if (!el) return; const u = usual(b), w = worth(b), p = b.price, own = b.worths.filter(x => x.v != null), say = [];
+  if (noted(b) != null) { if (u) say.push(`The usual US shop price is about ${money(u)}.`); } else say.push(u ? `A full bottle usually sells for about ${money(u)} in the US. That is a rough guide: if you know better, type it in.` : 'There is no usual price for this one. Type in what a full bottle would cost today.');
+  if (w && !b.finished) { if (b.level < b.size) say.push(`What is left in it is worth ${about(b, inside(b))}.`); if (b.level >= 1.5 * OZ) say.push(`A 1.5 oz dram comes to ${about(b, w * 1.5 * OZ / b.size)}.`); if (p != null) say.push(Math.round(w) === Math.round(p) ? 'A full one is worth what you paid.' : `A full one is worth ${about(b, Math.abs(w - p))} ${w > p ? 'more' : 'less'} than you paid.`); }
+  el.innerHTML = `<p>${say.join(' ')}</p>${own.length > 1 ? `<ul class="log">${own.slice(-6).reverse().map(x => `<li><span>${day(x.t)}</span><span>${money(x.v)}</span></li>`).join('')}</ul>` : ''}`;
+}
 
 /* pouring: the bottle leans until the whisky reaches the lip; how much is left decides how far that is */
 const OZ = 29.574;
@@ -258,12 +284,13 @@ function pourRig(b) {
     if (hold || k !== target || Math.abs(pv) > .02 || Math.abs(phi) > .05) raf = requestAnimationFrame(step); else { raf = 0; if (!target) $('.cork', G) && ($('.cork', G).style.visibility = glass ? 'hidden' : ''); }
   };
   const run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } };
-  const show = () => { rd.classList.toggle('show', glass > 0); $('b', rd).textContent = oz(glass) + ' oz'; $('span', rd).textContent = pourWord(glass); const g = $('.gauge i'); if (g) g.style.width = frac() * 100 + '%'; };
+  const show = () => { rd.classList.toggle('show', glass > 0); $('b', rd).textContent = oz(glass) + ' oz'; $('span', rd).textContent = pourWord(glass); $('em', rd).textContent = worth(b) ? about(b, worth(b) * glass / b.size) : ''; const g = $('.gauge i'); if (g) g.style.width = frac() * 100 + '%'; };
   const press = () => { if (hold || !b.opened || b.boxed || b.finished || b.level <= 0) return; hold = true; target = 1; goal = lean(); if (!glass) entry = null; const c = $('.cork', G); if (c) c.style.visibility = 'hidden'; run(); };
   const release = () => { if (!hold) return; hold = false; target = 0; run(); if (!glass) return;
     if (!entry) { entry = { t: Date.now(), ml: 0 }; b.pours.push(entry); } entry.ml = Math.round(glass); b.level = Math.max(0, Math.round(b.level * 10) / 10); if (b.level < 1) b.level = 0; touch(b); play('clink'); panel(); };
   const holdable = el => { el.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch {} press(); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, release); el.addEventListener('contextmenu', e => e.preventDefault()); el.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); press(); } }); el.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); release(); } }); el.addEventListener('blur', release); };
   function panel(msg) {
+    worthSay(b);
     const left = Math.round(b.level / (1.5 * OZ)), pct = Math.round(frac() * 100), bar = `<div class="gauge" role="img" aria-label="${pct} percent left"><i style="width:${pct}%"></i></div>`;
     if (b.finished) { pb.innerHTML = `<p>Finished ${day(b.finished)}. The angels have it now.</p>`; return; }
     if (b.boxed) { pb.innerHTML = `<button class="go" id="act">Take it out of the box</button>${bar}<p>Still in its box.</p>`; $('#act').onclick = unbox; return; }
@@ -293,12 +320,12 @@ const wings = () => `<g fill="#fff" stroke="#b9c9d6" stroke-width="1.500"><path 
 
 /* add: look it up first */
 VIEWS.add = q0 => {
-  view.innerHTML = `<div class="page pad"><h1>What did you get?</h1><p class="sub">Type a name. Most well known bottles are here and fill themselves in.</p><div style="margin-top:18px"><input class="look" id="aq" type="search" autocomplete="off" aria-label="Whisky name" placeholder="Lagavulin 16" value="${esc(q0)}" style="width:100%;min-height:56px;padding:0 18px;border:2px solid var(--ink);border-radius:12px;font-size:20px;background:#fff"></div><ul class="hits"></ul><p><a class="alt" id="byhand" href="#edit">Fill it in by hand</a></p></div>`;
+  view.innerHTML = `<div class="page pad"><h1>What did you get?</h1><p class="sub">Type a name. Most well known bottles are here and fill themselves in.</p><div style="margin-top:18px"><input id="aq" type="search" autocomplete="off" aria-label="Whisky name" placeholder="Lagavulin 16" value="${esc(q0)}" style="width:100%;min-height:56px;padding:0 18px;border:2px solid var(--ink);border-radius:12px;font-size:20px;background:var(--field)"></div><ul class="hits"></ul><p><a class="alt" id="byhand" href="#edit">Fill it in by hand</a></p></div>`;
   const inp = $('#aq'), run = () => {
     const q = plainText(inp.value).split(/\s+/).filter(Boolean), own = b => shelf().filter(x => x.maker === b.maker && x.expr === b.expr).length;
     const hits = q.length ? CATALOG.filter(c => { const t = plainText(`${c.maker} ${c.expr} ${c.age || ''} ${c.dist || ''}`); return q.every(w => t.includes(w)); }).slice(0, 14) : [];
     const more = q.length ? DISTILLERIES.filter(d => q.every(w => plainText(d.name).includes(w))).slice(0, 4) : [];
-    $('.hits').innerHTML = hits.map(c => { const n = own(c); return `<li><button data-c="${c.i}">${bottleSVG({ ...c, size: 750, level: 750 })}<span><b>${esc(nameOf(c))}</b>${REGIONS[c.region].name}${c.abv ? `, ${c.abv}%` : ''}${n ? `<br><span class="own">You have ${n === 1 ? 'this one' : n}</span>` : ''}</span></button></li>`; }).join('') + more.map(d => `<li><button data-d="${esc(d.name)}">${bottleSVG({ maker: d.name, expr: '', look: LOOKS[d.name], color: 2, size: 750, level: 750 })}<span><b>Another ${esc(d.name)}</b>You fill in which one</span></button></li>`).join('');
+    $('.hits').innerHTML = hits.map(c => { const n = own(c); return `<li><button data-c="${c.i}">${bottleSVG({ ...c, size: 750, level: 750 })}<span><b>${esc(nameOf(c))}</b>${REGIONS[c.region].name}${c.abv ? `, ${c.abv}%` : ''}${c.usd ? `, about ${money(c.usd)}` : ''}${n ? `<br><span class="own">You have ${n === 1 ? 'this one' : n}</span>` : ''}</span></button></li>`; }).join('') + more.map(d => `<li><button data-d="${esc(d.name)}">${bottleSVG({ maker: d.name, expr: '', look: LOOKS[d.name], color: 2, size: 750, level: 750 })}<span><b>Another ${esc(d.name)}</b>You fill in which one</span></button></li>`).join('');
     $('#byhand').href = '#edit/new:' + encodeURIComponent(inp.value.trim());
   };
   inp.oninput = run; run(); if (!q0 && matchMedia('(pointer:fine)').matches) inp.focus();
@@ -440,27 +467,54 @@ VIEWS.ledger = () => {
   const list = shelf(), done = all().filter(b => b.finished).sort((a, b) => b.finished - a.finished), c = counts(), t = tartan(c);
   const ages = list.filter(b => b.age), old = ages.slice().sort((a, b) => b.age - a.age)[0], strong = list.filter(b => b.abv).sort((a, b) => b.abv - a.abv)[0], ml = list.reduce((s, b) => s + b.level, 0);
   const pours = all().flatMap(b => b.pours.map(p => ({ b, ...p }))).sort((a, b) => b.t - a.t), low = list.filter(b => b.opened && b.level / b.size <= .2).sort((a, b) => a.level / a.size - b.level / b.size);
-  const demoN = all().filter(b => b.id.startsWith('demo-')).length, paid = all().reduce((s, b) => s + (b.price || 0), 0);
+  const demoN = all().filter(b => b.id.startsWith('demo-')).length;
   const cell = {}; list.forEach(b => (cell[b.smoke + '-' + b.rich] ??= []).push(b)); const top = Math.max(1, ...Object.values(cell).map(a => a.length)), shade = n => n ? HEAT[Math.min(5, 1 + Math.floor((n - 1) / Math.max(1, top) * 5))] : HEAT[0];
-  view.innerHTML = `<div class="page pad"><h1>The ledger</h1>${list.length ? `<dl class="nums"><div><dt>bottles, ${list.filter(b => b.opened).length} of them open</dt><dd>${list.length}</dd></div><div><dt>drams left to pour</dt><dd>${Math.round(ml / 44.4)}</dd></div><div><dt>years in the cask, all told</dt><dd>${ages.reduce((s, b) => s + b.age, 0)}</dd></div>${old ? `<div><dt>oldest: <a href="#b/${old.id}">${esc(nameOf(old))}</a></dt><dd>${old.age}</dd></div>` : ''}${strong ? `<div><dt>strongest: <a href="#b/${strong.id}">${esc(nameOf(strong))}</a></dt><dd>${strong.abv}%</dd></div>` : ''}${paid ? `<div><dt>spent, where you noted it</dt><dd>$${Math.round(paid).toLocaleString('en-US')}</dd></div>` : ''}</dl>
+  view.innerHTML = `<div class="page pad"><h1>The ledger</h1>${list.length ? `<dl class="nums"><div><dt>bottles, ${list.filter(b => b.opened).length} of them open</dt><dd>${list.length}</dd></div><div><dt>drams left to pour</dt><dd>${Math.round(ml / 44.4)}</dd></div><div><dt>years in the cask, all told</dt><dd>${ages.reduce((s, b) => s + b.age, 0)}</dd></div>${old ? `<div><dt>oldest: <a href="#b/${old.id}">${esc(nameOf(old))}</a></dt><dd>${old.age}</dd></div>` : ''}${strong ? `<div><dt>strongest: <a href="#b/${strong.id}">${esc(nameOf(strong))}</a></dt><dd>${strong.abv}%</dd></div>` : ''}</dl>
+  ${worthPart(list)}
   <section class="sec"><h2>Your tartan</h2><p>Woven from your shelf. Each region has its own yarn, and the more bottles it has, the wider its stripe.</p><div class="cloth" style="${CHAR ? '' : 'image-rendering:pixelated;'}margin-top:14px"><div class="warp" style="background:url(${t.warp}) 0 0/${t.size}px 100%"></div><div class="weft" style="background:url(${t.url}) 0 0/${t.size}px"></div></div><ul class="yarns">${Object.keys(REGIONS).filter(r => c[r]).map(r => `<li><i style="background:${yarn(r)}"></i>${REGIONS[r].name} ${c[r]}</li>`).join('')}</ul></section>
   <section class="sec"><h2>What you lean toward</h2><p>Every bottle by smoke and body. Tap a square to see what is in it.</p><div class="fmap"><div class="ay"><span>No smoke</span><span>Bonfire</span></div>${[5, 4, 3, 2, 1, 0].map(s => [0, 1, 2, 3, 4, 5].map(r => { const n = cell[s + '-' + r]?.length || 0, bg = shade(n); return `<button data-k="${s}-${r}" aria-pressed="false" aria-label="Smoke ${s} of 5, body ${r} of 5: ${plural(n, 'bottle')}" style="background:${bg};color:${CHAR ? HEAT.indexOf(bg) > 3 ? '#1a120c' : '#fff' : HEAT.indexOf(bg) > 3 ? '#fff' : 'var(--ink)'}"${n ? '' : ' disabled'}>${n || ''}</button>`; }).join('')).join('')}<div></div><div class="ax" style="grid-column:2/5;justify-content:flex-start">Light</div><div class="ax" style="grid-column:5/8;justify-content:flex-end">Rich</div></div><div id="fk" aria-live="polite"></div></section>
   ${low.length ? `<section class="sec"><h2>Nearly gone</h2><ul class="log">${low.map(b => `<li><a href="#b/${b.id}">${esc(nameOf(b))}</a><span>${Math.round(b.level / b.size * 100)}% left</span></li>`).join('')}</ul></section>` : ''}` : '<p class="sub">Nothing to count yet. Add a bottle and this page fills itself in.</p>'}
   ${pours.length ? `<section class="sec"><h2>Lately poured</h2><ul class="log">${pours.slice(0, 10).map(p => `<li><span>${p.b.gone ? esc(nameOf(p.b)) : `<a href="#b/${p.b.id}">${esc(nameOf(p.b))}</a>`}</span><span>${day(p.t)}, ${oz(p.ml)} oz</span></li>`).join('')}</ul></section>` : ''}
   <section class="sec heaven"><h2>The angels' share</h2><p>${done.length ? `${plural(done.length, 'bottle')} finished and fondly remembered.` : 'Bottles you finish come here, with wings.'}</p>${done.length ? `<ul>${done.map(b => `<li><a href="#b/${b.id}"><svg class="btl" viewBox="-66 -14 232 274" style="width:104px" aria-hidden="true">${wings()}${bottleArt({ ...b, level: 0 })}</svg>${esc(nameOf(b))}</a></li>`).join('')}</ul>` : ''}</section>
   <section class="sec"><h2>Move and back up</h2><p>This shelf is kept on this device only. Send a copy to your other devices, and save a backup now and then.${S.saved ? ` Last backup: ${day(S.saved)}.` : ''}</p><div class="row-btns" style="margin-top:14px"><button class="go" id="send">Send to another device</button><button class="alt" id="save">Save a backup</button><button class="alt" id="load">Load a copy</button></div></section>
-  <section class="sec"><h2>Settings</h2><fieldset class="wx looks"><legend>Look</legend>${[['poster', 'Railway poster'], ['char', 'Peat and char']].map(([k, n]) => `<label><input type="radio" name="look" value="${k}"${S.look === k ? ' checked' : ''}><span>${n}</span></label>`).join('')}</fieldset><label class="chk"><input type="checkbox" id="snd"${S.sound ? ' checked' : ''}> Sounds</label><label class="chk"><input type="checkbox" id="mv"${S.still ? '' : ' checked'}> Scenery that moves by itself</label>${gate ? `<label class="chk"><input type="checkbox" id="tl"${S.tilt ? ' checked' : ''}> Slosh when I tilt the phone</label>` : ''}${demoN ? `<p style="margin-top:12px"><button class="alt" id="undemo">Clear the ${demoN} examples</button></p>` : ''}<p style="margin-top:18px"><a href="../">All of Mario's apps</a></p>${CHAR ? '<p class="credit">The landscapes are Photochrom prints from about 1890 to 1900, in the Library of Congress. Several stand in for a region nearby.</p>' : ''}</section></div>`;
+  <section class="sec"><h2>Settings</h2><fieldset class="wx looks"><legend>Look</legend>${[['poster', 'Railway poster'], ['char', 'Peat and char']].map(([k, n]) => `<label><input type="radio" name="look" value="${k}"${S.look === k ? ' checked' : ''}><span>${n}</span></label>`).join('')}</fieldset><label class="chk"><input type="checkbox" id="snd"${S.sound ? ' checked' : ''}> Sounds</label><label class="chk"><input type="checkbox" id="mv"${S.still ? '' : ' checked'}> Scenery that moves by itself</label><label class="chk"><input type="checkbox" id="tg"${S.tagged ? ' checked' : ''}> Price tags on the shelf</label>${gate ? `<label class="chk"><input type="checkbox" id="tl"${S.tilt ? ' checked' : ''}> Slosh when I tilt the phone</label>` : ''}${demoN ? `<p style="margin-top:12px"><button class="alt" id="undemo">Clear the ${demoN} examples</button></p>` : ''}<p style="margin-top:18px"><a href="../">All of Mario's apps</a></p>${CHAR ? '<p class="credit">The landscapes are Photochrom prints from about 1890 to 1900, in the Library of Congress. Several stand in for a region nearby.</p>' : ''}</section></div>`;
   $$('.nums').forEach(n => entrance(n, () => $$('dd', n).forEach(countUp)));
+  $$('.bars').forEach(x => entrance(x));
   $$('.fmap button').forEach(x => x.onclick = () => { $$('.fmap button').forEach(y => y.setAttribute('aria-pressed', y === x)); $('#fk').innerHTML = `<ul class="log" style="margin-top:12px">${cell[x.dataset.k].map(b => `<li><a href="#b/${b.id}">${esc(nameOf(b))}</a><span>${REGIONS[b.region].name}</span></li>`).join('')}</ul>`; });
   $$('[name=look]').forEach(x => x.onchange = () => { const v = x.value; switchLook(v); setTimeout(() => $(`[name=look][value=${v}]`)?.focus({ preventScroll: true }), 60); });
   $('#snd').onchange = e => { S.sound = e.target.checked; keep(); play('clink'); };
   $('#mv').onchange = e => { S.still = !e.target.checked; keep(); setLook(); };
+  $('#tg').onchange = e => { S.tagged = e.target.checked; keep(); toast(S.tagged ? 'Every bottle on the shelf has its price tag.' : 'The price tags are off.'); };
   if ($('#tl')) $('#tl').onchange = e => { S.tilt = e.target.checked; keep(); if (S.tilt) gate.call(DeviceOrientationEvent).then(r => { if (r === 'granted') { motion(); toast('Tilt away.'); } else { S.tilt = e.target.checked = false; keep(); toast('The phone said no. You can allow motion in its browser settings.'); } }).catch(() => {}); };
   if ($('#undemo')) $('#undemo').onclick = () => { S.bottles = S.bottles.filter(b => !b.id.startsWith('demo-')); keep(); draw(); toast('Examples cleared.'); };
   $('#save').onclick = () => { const u = URL.createObjectURL(new Blob([JSON.stringify(record(), null, 1)], { type: 'application/json' })), l = document.createElement('a'); l.href = u; l.download = `wee-dram-${new Date().toISOString().slice(0, 10)}.json`; l.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); S.saved = Date.now(); keep(); toast('Backup saved to your downloads.'); };
   $('#send').onclick = async () => { const url = location.href.split('#')[0] + '#shelf=' + await pack(record()); try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: 'My Wee Dram shelf', url }); else { await navigator.clipboard.writeText(url); toast('Link copied. Open it on the other device.'); } } catch (e) { if (e.name !== 'AbortError') ask(`<h2>Your shelf as a link</h2><p>Copy all of this and open it on the other device.</p><textarea readonly>${esc(url)}</textarea><div class="row-btns"><button class="go" data-x>Done</button></div>`, d => $('textarea', d).select()); } };
   $('#load').onclick = () => ask(`<h2>Load a copy</h2><p>Choose a backup file, or paste the link you sent from another device. Your bottles here stay; the newer version of each one wins.</p><label class="lab" for="lf">Backup file</label><input type="file" id="lf" accept=".json,application/json" style="margin:6px 0 16px;max-width:100%"><label class="lab" for="lt">Or paste the link</label><textarea id="lt"></textarea><p class="err" id="le" hidden></p><div class="row-btns"><button class="go" id="lg">Load it</button><button class="alt" data-x>Cancel</button></div>`, d => {
     $('#lf', d).onchange = async e => { d.close(); takeIn(await e.target.files[0].text()); }; $('#lg', d).onclick = () => { const v = $('#lt', d).value.trim(); if (!v) { $('#le', d).textContent = 'Choose a file or paste a link first.'; $('#le', d).hidden = false; return; } d.close(); takeIn(v.includes('#') ? v.split('#').pop() : v); }; });
+};
+
+function worthPart(list) {
+  const priced = list.filter(worth), paid = all().filter(b => b.price != null), both = paid.filter(b => !b.finished && worth(b)), up = Math.round(sum(both, worth) - sum(both, b => b.price)), guess = priced.filter(b => noted(b) == null).length;
+  const by = Object.keys(REGIONS).map(r => ({ r, bs: priced.filter(b => b.region === r).sort((a, b) => worth(b) - worth(a)) })).filter(x => x.bs.length).map(x => ({ ...x, v: sum(x.bs, worth) })).sort((a, b) => b.v - a.v), row = b => `<li><a href="#b/${b.id}">${esc(nameOf(b))}</a><span>${about(b)}</span></li>`;
+  return `<section class="sec" id="value"><h2>What it is worth</h2>${priced.length ? `<dl class="nums"><div><dt>to buy ${priced.length === list.length ? 'every bottle' : `the ${priced.length} with a price`} again</dt><dd>${money(sum(priced, worth))}</dd></div><div><dt>counting only what is left in them</dt><dd>${money(sum(priced, inside))}</dd></div>${paid.length ? `<div><dt>paid, for the ${paid.length} you noted</dt><dd>${money(sum(paid, b => b.price))}</dd></div>` : ''}</dl>${both.length ? `<p class="gain">${both.length === 1 ? 'The one' : `The ${both.length}`} on the shelf with a price paid ${both.length === 1 ? 'is' : 'are'} worth ${up ? `${money(Math.abs(up))} ${up > 0 ? 'more' : 'less'} than you paid` : 'what you paid'}.</p>` : ''}
+  <h3>The most valuable</h3><ul class="log">${priced.slice().sort((a, b) => worth(b) - worth(a)).slice(0, 5).map(row).join('')}</ul>
+  <h3>By region, full bottles</h3><p>Tap a region to see its bottles.</p><div class="bars">${by.map(x => `<details name="worth"><summary><span>${REGIONS[x.r].name}</span><b>${money(x.v)}</b><i style="width:${(x.v / by[0].v * 100).toFixed(1)}%"></i></summary><ul class="log">${x.bs.map(row).join('')}</ul></details>`).join('')}</div>` : ''}
+  <p class="gain">${guess ? `“About” marks the usual US shop price, a rough guide. ${guess === priced.length ? 'Every price here is one of those' : `${plural(guess, 'bottle')} still ${guess === 1 ? 'has' : 'have'} one`} until you type in your own.` : priced.length ? 'Every price here is your own.' : 'None of these bottles has a price yet.'}</p><p style="margin-top:14px"><a class="go" href="#prices">Open the price list</a></p></section>`;
+}
+
+/* the price list: every bottle in one place, quick to fill in */
+VIEWS.prices = k0 => {
+  const list = shelf().sort(byName); let k = k0 === 'paid' ? 'paid' : 'worth';
+  if (!list.length) { view.innerHTML = `<div class="page pad"><h1>Price list</h1><p class="sub">No bottles on the shelf yet.</p><p style="margin-top:18px"><a class="go" href="#add">Add a bottle</a></p></div>`; return; }
+  view.innerHTML = `<div class="page pad"><h1>Price list</h1><p class="sub">Each price is saved as soon as you leave its box. Leave a box empty to go by the usual price.</p><form class="plist"><fieldset class="wx looks"><legend>Fill in</legend>${[['worth', 'Worth now'], ['paid', 'Paid']].map(([v, n]) => `<label><input type="radio" name="k" value="${v}"${k === v ? ' checked' : ''}><span>${n}</span></label>`).join('')}</fieldset><div class="tally" aria-live="polite"></div><ul></ul></form><p style="margin-top:22px"><a class="alt" href="#ledger">Back to the ledger</a></p></div>`;
+  const f = $('.plist'), hint = b => k === 'paid' ? (worth(b) ? `Worth ${about(b)}` : 'No price yet') : usual(b) ? `Usually about ${money(usual(b))}` : 'No usual price';
+  const tally = () => { const l = shelf(), n = l.filter(b => k === 'paid' ? b.price != null : noted(b) != null).length; $('.tally', f).innerHTML = k === 'paid' ? `<b>${money(sum(l, b => b.price))}</b><span>paid, ${n} of ${l.length} filled in</span>` : `<b>${money(sum(l, worth))}</b><span>worth now, ${n} of ${l.length} priced by you</span>`; };
+  const rows = () => { $('ul', f).innerHTML = shelf().sort(byName).map(b => `<li><label for="p-${b.id}"><b>${esc(b.maker)}</b> ${esc(b.expr === b.maker ? '' : b.expr)}</label><small id="h-${b.id}">${hint(b)}</small><span class="usd">${priceBox('p-' + b.id, b, k, `data-id="${b.id}" enterkeyhint="next" aria-describedby="h-${b.id}"`)}</span></li>`).join(''); tally(); };
+  $$('[name=k]', f).forEach(x => x.onchange = () => { k = x.value; rows(); });
+  f.onsubmit = e => e.preventDefault();
+  $('ul', f).onchange = e => { const b = get(e.target.dataset.id); if (b) { savePrice(e.target, b); tally(); } };
+  $('ul', f).onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); const i = $$('ul input', f); (i[i.indexOf(e.target) + 1] || e.target).focus(); };
+  rows();
 };
 
 /* ---------- copies: a link, a file or a short "load=" code ---------- */

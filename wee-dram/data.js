@@ -191,203 +191,204 @@ const LOOKS = {
 };
 
 // The quick-add list. ADD NEW LINES AT THE END ONLY: a "load my bottles" link stores positions in this list.
-// maker | expression | age | abv | distillery or @region | smoke | richness | whisky color 0 pale - 5 dark | look, if not the maker's
+// maker | expression | age | abv | distillery or @region | smoke | richness | whisky color 0 pale - 5 dark | look, if not the maker's |
+// usual US shop price of a full 700 or 750 ml bottle in dollars, a rough guide only (gathered December 2026)
 const CATALOG = `
-Talisker|Skye||45.8|Talisker||||broad clear 3f6fb8 f4f6f8 1f3a63
-Johnnie Walker|Black Label Princes Street Edition|12|40|@blend|2|3|3|
-Glencadam|The Re-Awakening|13|46|Glencadam|||2|round clear c9a24a 6a1a2c 6a1a2c
-Jameson|Crested||40|@ireland|0|3|3|round clear f1ecd6 1f1f1f 8a7a3a
-Ben Nevis|MacDonald's Traditional||46|Ben Nevis|2||4|
-Glenmorangie|Astar 2017||52.5|Glenmorangie|||1|curvy clear e6c98f 2a2a2a c9a24a
-Spey|Chairman's Choice||40|Speyside||3|3|
-Glenturret|12 2022 Release|12|46|Glenturret|||4|
-Auchentoshan|Blood Oak||46|Auchentoshan||3|4|
-Lagavulin|Offerman Charred Oak|11|46|Lagavulin|||3|broad olive 1e1c1a f0a02c 1e1c1a
-Lagavulin|Offerman Edition|11|46|Lagavulin|||3|
-Talisker|Distillers Edition||45.8|Talisker||4|4|
-Midleton|Very Rare 2015||40|@ireland|0|3|3|
-Glengoyne|Spirit of Time First Fill|10|40|Glengoyne|||3|
-WhistlePig|The Boss Hog XI||52.4|@america|0|5|4|
-Old Particular|Caol Ila|10|48.4|Caol Ila|||0|
-Johnnie Walker|Blue Label||40|@blend|1|4|3|square clear 1b2f5c d8c27a 1b2f5c
-Ballechin|10|10|46|Edradour|4|3|2|
-Scapa|Skiren||40|Scapa|||2|
-Ailsa Bay|Sweet Smoke 1.2||48.9|Ailsa Bay|||1|
-Talisker|Port Ruighe||45.8|Talisker||4|4|broad clear f3ecdc 7a1f3a 1c2436
-Talisker|Storm||45.8|Talisker|4||2|broad clear 27476a e8eef2 1c2436
-Glenmorangie|Lasanta|12|43|Glenmorangie||4|4|curvy clear b3162c ffffff b3162c
-Old Pulteney|Huddart||46|Old Pulteney|3||2|
-Glenfarclas|12|12|43|Glenfarclas|||3|
-Old Pulteney|12|12|40|Old Pulteney|||3|
-Aberfeldy|12|12|40|Aberfeldy|||2|
-The Sassenach|Blended Scotch||46|@blend|0|3|3|
-Glen Moray|Elgin Classic||40|Glen Moray|||1|
-Glen Moray|Port Cask Finish||40|Glen Moray||3|3|bulge clear 1f2d5a e6d9a8 5a3a8a
-Glen Moray|Chardonnay Cask Finish||40|Glen Moray|||2|bulge clear 1f2d5a e6d9a8 b98a4a
-anCnoc|12|12|43|anCnoc|||1|
-anCnoc|Peter Arkle||46|anCnoc||2|2|round clear dcd8d0 26262a 1f1f22
-anCnoc|Blas||54|anCnoc||2|2|round clear 7fb33a 26262a 1f1f22
-Singleton|Luscious Nectar|12|40|Glendullan|||2|round green 1a7f92 f3ead3 1f2a30
-Singleton|Glendullan 18|18|40|Glendullan||3|3|round green f3ead3 24262c 1f2a30
-Caol Ila|Moch||43|Caol Ila|||0|broad olive d9d8cc 26313a 2a2a2a
-Kilchoman|Loch Gorm||46|Kilchoman||5|4|
-Ardbeg|8 For Discussion|8|50.8|Ardbeg||3|2|bulge green efe3d2 9c2a22 15181a
-Laphroaig|Cairdeas Cask Favourites|10|52.4|Laphroaig||4|4|bulge olive ecebe4 2a2a2a 2a2a2a
-Laphroaig|Lore||48|Laphroaig||3|3|bulge green 1f3230 eef0ea 15181a
-Ardnamurchan|AD||46.8|Ardnamurchan|||1|
-Signatory|Caol Ila 2010|11|46|Caol Ila|||0|
-Caol Ila|Natural Cask Strength|||Caol Ila||3|3|broad brown efe0b8 8a1f33 2a2a2a
-Lagavulin|Distillers Edition||43|Lagavulin||5|4|broad brown dfe3bf 8a1f1f 2a2a2a
-Bruichladdich|Rock'ndaal 01.1||50|Bruichladdich|3||1|
-Ardnamurchan|Miniature set|||Ardnamurchan|||2|dumpy clear aab0b2 26323c 26323c
-Ardbeg|Ten|10|46|Ardbeg|||0|
-Ledaig|10|10|46.3|Tobermory|4||1|
-Glenlivet|Nàdurra Peated Cask|||Glenlivet|2||1|
-Torabhaig|Legacy Series 2017||46|Torabhaig|||0|
-Laphroaig|Select||40|Laphroaig|4||2|
-Laphroaig|Four Oak||40|Laphroaig|4||2|bulge green f5f4ee b3202a f1f1ec
-Bunnahabhain|Eirigh Na Greine||46.3|Bunnahabhain|0|4|3|stout black f2e6dc b8402c d9d6cc
-Bunnahabhain|Abhainn Araig||50.8|Bunnahabhain|0|4|3|
-Elijah Craig|Small Batch||47|@america|0|4|4|
-1792|Full Proof||62.5|@america|0|5|4|
-Ryan & Wood|Wheat Whiskey|||@america|0|2|3|
-Booker's|Boston Batch 2020-02||63.25|@america|0|5|5|
-First Call|Rye|||@america|0|3|3|
-Element|Whisky|||@america|0|1|1|
-Black Eagle|Bourbon||40|@america|0|2|2|
-Maker's Mark|Bourbon||45|@america|0|3|3|
-Dalmore|King Alexander III||40|Dalmore|||4|
-Glendalough|Double Barrel||42|@ireland|0|2|2|
-Teeling|Single Malt||46|@ireland|0|2|2|
-Kilbrin|Irish Whiskey||40|@ireland|0|1|1|
-Green Spot|Pot Still||40|@ireland|0|2|1|
-Jameson|Cold Brew||30|@ireland|0|4|4|round black 6a6038 f1ecd6 1a1a1a
-Bothan|Sherry Expression|||@lowland|0|3|3|
-Connemara|Peated||40|@ireland|3|1|1|
-Tullamore Dew|Crock||40|@ireland|0|2|2|
-Gentleman Jack|Tennessee Whiskey||40|@america|0|2|2|
-Cù Bòcan|Signature||46|Tomatin|2|3|2|
-Bellevoye|Triple Malt||40|@world|0|2|2|
-Chivas Regal|Mizunara||40|@blend|0|2|2|
-Penderyn|Legend|||@world|0|2|1|
-Dewar's|15 The Monarch|15|40|@blend|0|3|3|
-Bushmills|Prohibition Recipe||46|@ireland|0|2|1|
-Amrut|Fusion||50|@world|2|4|3|
-Yamazaki|12|12|43|@world|0|3|2|
-Remy Martin|VSOP Cognac||40|@world|0|4|3|
-Ardbeg|Uigeadail||54.2|Ardbeg||4|3|
-Ardbeg|Corryvreckan||57.1|Ardbeg||4|3|
-Ardbeg|Wee Beastie|5|47.4|Ardbeg|||1|
-Ardbeg|An Oa||46.6|Ardbeg||3|2|
-Lagavulin|16|16|43|Lagavulin|||3|
-Lagavulin|8|8|48|Lagavulin||2|0|
-Laphroaig|10|10|43|Laphroaig|||2|
-Laphroaig|Quarter Cask||48|Laphroaig||3|2|
-Bowmore|12|12|40|Bowmore|||2|
-Bowmore|15|15|43|Bowmore||4|4|
-Bowmore|18|18|43|Bowmore||4|4|
-Bruichladdich|The Classic Laddie||50|Bruichladdich|0||0|
-Port Charlotte|10|10|50|Bruichladdich|5|3|1|
-Octomore|Octomore|5||Bruichladdich|5|2|0|
-Bunnahabhain|12|12|46.3|Bunnahabhain|||3|
-Bunnahabhain|18|18|46.3|Bunnahabhain||5|4|
-Caol Ila|12|12|43|Caol Ila|||0|
-Kilchoman|Machir Bay||46|Kilchoman|||1|
-Kilchoman|Sanaig||46|Kilchoman||4|3|
-Talisker|10|10|45.8|Talisker|||2|
-Talisker|18|18|45.8|Talisker||4|3|
-Highland Park|12|12|43|Highland Park|||2|
-Highland Park|18|18|43|Highland Park||4|3|
-Arran|10|10|46|Arran|||1|
-Jura|10|10|40|Jura|||2|
-Jura|12|12|40|Jura|||3|
-Tobermory|12|12|46.3|Tobermory|||1|round green f0ede2 1f4a3a 1f4a3a
-Raasay|Signature||46.4|Raasay|||2|
-Springbank|10|10|46|Springbank|||1|
-Springbank|15|15|46|Springbank||4|4|
-Springbank|18|18|46|Springbank||4|3|
-Longrow|Peated||46|Springbank|4||1|
-Kilkerran|12|12|46|Kilkerran|||1|
-Glen Scotia|Double Cask||46|Glen Scotia|||4|
-Glen Scotia|15|15|46|Glen Scotia|||3|
-Glen Scotia|Victoriana||54.2|Glen Scotia||4|4|
-Auchentoshan|12|12|40|Auchentoshan|||2|broad clear f3ecdc 7a3a1a 2a2a2a
-Auchentoshan|Three Wood||43|Auchentoshan||4|5|
-Glenkinchie|12|12|43|Glenkinchie|||1|
-Glenfiddich|12|12|40|Glenfiddich|||1|
-Glenfiddich|15 Solera|15|40|Glenfiddich||3|2|square clear efe0c0 8a3a1a 8a3a1a
-Glenfiddich|18|18|40|Glenfiddich||3|3|
-Balvenie|DoubleWood 12|12|43|Balvenie|||3|
-Balvenie|Caribbean Cask 14|14|43|Balvenie|||3|
-Balvenie|PortWood 21|21|43|Balvenie||5|4|
-Glenlivet|12|12|40|Glenlivet|||1|
-Glenlivet|15 French Oak|15|40|Glenlivet||3|2|
-Glenlivet|18|18|43|Glenlivet||4|3|
-Macallan|12 Sherry Oak|12|43|Macallan|||4|
-Macallan|12 Double Cask|12|43|Macallan||4|3|
-Macallan|18 Sherry Oak|18|43|Macallan|||5|
-Aberlour|12|12|43|Aberlour||4|3|
-Aberlour|A'bunadh||60|Aberlour|||5|
-Aberlour|16|16|43|Aberlour|||4|
-Cragganmore|12|12|40|Cragganmore|||2|
-Craigellachie|13|13|46|Craigellachie|||1|
-GlenAllachie|12|12|46|GlenAllachie|||3|
-GlenAllachie|15|15|46|GlenAllachie||5|5|
-Glenfarclas|105||60|Glenfarclas|||4|
-Glenfarclas|17|17|43|Glenfarclas|||4|
-BenRiach|10|10|43|BenRiach|||2|
-Benromach|10|10|43|Benromach|||2|
-Mortlach|12|12|43.4|Mortlach||4|3|
-Mortlach|16|16|43.4|Mortlach|||4|
-Glen Grant|12|12|43|Glen Grant|||1|
-Dalmore|12|12|40|Dalmore||4|4|
-Dalmore|15|15|40|Dalmore|||4|
-Dalmore|Cigar Malt||44|Dalmore|||4|
-Dalwhinnie|15|15|43|Dalwhinnie|||1|
-Oban|14|14|43|Oban|||2|
-Oban|Little Bay||43|Oban|||3|
-Clynelish|14|14|46|Clynelish|||1|
-Glenmorangie|Original||40|Glenmorangie|||0|
-Glenmorangie|Quinta Ruban|14|46|Glenmorangie||4|4|curvy clear 1f6a4a ffffff 1f6a4a
-Glenmorangie|Signet||46|Glenmorangie||5|4|curvy clear 1f1a1a d9b25a 1f1a1a
-Glenmorangie|18|18|43|Glenmorangie||3|2|
-GlenDronach|12|12|43|GlenDronach|||4|
-GlenDronach|15 Revival|15|46|GlenDronach|||5|
-GlenDronach|18 Allardice|18|46|GlenDronach|||5|
-Glengoyne|12|12|43|Glengoyne|||2|
-Edradour|10|10|40|Edradour|||3|
-Deanston|12|12|46.3|Deanston|||1|
-Tomatin|12|12|43|Tomatin|||2|
-Loch Lomond|12|12|46|Loch Lomond|||1|
-Balblair|12|12|46|Balblair|||1|
-Johnnie Walker|Black Label|12|40|@blend|2|3|3|
-Johnnie Walker|Double Black||40|@blend|3|3|3|
-Johnnie Walker|Green Label|15|43|@blend|2|3|2|square clear 1f4a34 e0c27a 1f4a34
-Johnnie Walker|18|18|40|@blend|1|4|3|square clear c9a24a 1f1a14 1f1a14
-Monkey Shoulder|Monkey Shoulder||43|@blend|0|2|2|
-Chivas Regal|12|12|40|@blend|0|2|2|round clear ecdcb4 7a1f2f b9b2a0
-Dewar's|12|12|40|@blend|0|2|2|
-Famous Grouse|Famous Grouse||40|@blend|0|2|2|
-Compass Box|The Peat Monster||46|@blend|4|2|1|
-Compass Box|The Spice Tree||46|@blend|0|4|3|
-Redbreast|12|12|40|@ireland|0|4|3|
-Jameson|Jameson||40|@ireland|0|1|1|
-Buffalo Trace|Bourbon||45|@america|0|3|3|
-Blanton's|Single Barrel||46.5|@america|0|4|4|
-Woodford Reserve|Bourbon||45.2|@america|0|4|3|
-Knob Creek|9|9|50|@america|0|5|4|
-Wild Turkey|101||50.5|@america|0|4|4|
-Four Roses|Single Barrel||50|@america|0|4|3|
-Bulleit|Bourbon||45|@america|0|3|3|
-Jack Daniel's|Old No. 7||40|@america|0|2|3|
-Hibiki|Harmony||43|@world|0|3|2|
-Nikka|From the Barrel||51.4|@world|1|4|3|
+Talisker|Skye||45.8|Talisker||||broad clear 3f6fb8 f4f6f8 1f3a63|50
+Johnnie Walker|Black Label Princes Street Edition|12|40|@blend|2|3|3||50
+Glencadam|The Re-Awakening|13|46|Glencadam|||2|round clear c9a24a 6a1a2c 6a1a2c|65
+Jameson|Crested||40|@ireland|0|3|3|round clear f1ecd6 1f1f1f 8a7a3a|40
+Ben Nevis|MacDonald's Traditional||46|Ben Nevis|2||4||95
+Glenmorangie|Astar 2017||52.5|Glenmorangie|||1|curvy clear e6c98f 2a2a2a c9a24a|150
+Spey|Chairman's Choice||40|Speyside||3|3||75
+Glenturret|12 2022 Release|12|46|Glenturret|||4||80
+Auchentoshan|Blood Oak||46|Auchentoshan||3|4||65
+Lagavulin|Offerman Charred Oak|11|46|Lagavulin|||3|broad olive 1e1c1a f0a02c 1e1c1a|95
+Lagavulin|Offerman Edition|11|46|Lagavulin|||3||85
+Talisker|Distillers Edition||45.8|Talisker||4|4||95
+Midleton|Very Rare 2015||40|@ireland|0|3|3||425
+Glengoyne|Spirit of Time First Fill|10|40|Glengoyne|||3||65
+WhistlePig|The Boss Hog XI||52.4|@america|0|5|4||600
+Old Particular|Caol Ila|10|48.4|Caol Ila|||0||95
+Johnnie Walker|Blue Label||40|@blend|1|4|3|square clear 1b2f5c d8c27a 1b2f5c|200
+Ballechin|10|10|46|Edradour|4|3|2||80
+Scapa|Skiren||40|Scapa|||2||65
+Ailsa Bay|Sweet Smoke 1.2||48.9|Ailsa Bay|||1||85
+Talisker|Port Ruighe||45.8|Talisker||4|4|broad clear f3ecdc 7a1f3a 1c2436|70
+Talisker|Storm||45.8|Talisker|4||2|broad clear 27476a e8eef2 1c2436|65
+Glenmorangie|Lasanta|12|43|Glenmorangie||4|4|curvy clear b3162c ffffff b3162c|60
+Old Pulteney|Huddart||46|Old Pulteney|3||2||60
+Glenfarclas|12|12|43|Glenfarclas|||3||65
+Old Pulteney|12|12|40|Old Pulteney|||3||45
+Aberfeldy|12|12|40|Aberfeldy|||2||45
+The Sassenach|Blended Scotch||46|@blend|0|3|3||100
+Glen Moray|Elgin Classic||40|Glen Moray|||1||25
+Glen Moray|Port Cask Finish||40|Glen Moray||3|3|bulge clear 1f2d5a e6d9a8 5a3a8a|30
+Glen Moray|Chardonnay Cask Finish||40|Glen Moray|||2|bulge clear 1f2d5a e6d9a8 b98a4a|28
+anCnoc|12|12|43|anCnoc|||1||45
+anCnoc|Peter Arkle||46|anCnoc||2|2|round clear dcd8d0 26262a 1f1f22|70
+anCnoc|Blas||54|anCnoc||2|2|round clear 7fb33a 26262a 1f1f22|75
+Singleton|Luscious Nectar|12|40|Glendullan|||2|round green 1a7f92 f3ead3 1f2a30|45
+Singleton|Glendullan 18|18|40|Glendullan||3|3|round green f3ead3 24262c 1f2a30|95
+Caol Ila|Moch||43|Caol Ila|||0|broad olive d9d8cc 26313a 2a2a2a|80
+Kilchoman|Loch Gorm||46|Kilchoman||5|4||110
+Ardbeg|8 For Discussion|8|50.8|Ardbeg||3|2|bulge green efe3d2 9c2a22 15181a|90
+Laphroaig|Cairdeas Cask Favourites|10|52.4|Laphroaig||4|4|bulge olive ecebe4 2a2a2a 2a2a2a|95
+Laphroaig|Lore||48|Laphroaig||3|3|bulge green 1f3230 eef0ea 15181a|120
+Ardnamurchan|AD||46.8|Ardnamurchan|||1||65
+Signatory|Caol Ila 2010|11|46|Caol Ila|||0||85
+Caol Ila|Natural Cask Strength|||Caol Ila||3|3|broad brown efe0b8 8a1f33 2a2a2a|90
+Lagavulin|Distillers Edition||43|Lagavulin||5|4|broad brown dfe3bf 8a1f1f 2a2a2a|115
+Bruichladdich|Rock'ndaal 01.1||50|Bruichladdich|3||1||115
+Ardnamurchan|Miniature set|||Ardnamurchan|||2|dumpy clear aab0b2 26323c 26323c|110
+Ardbeg|Ten|10|46|Ardbeg|||0||60
+Ledaig|10|10|46.3|Tobermory|4||1||60
+Glenlivet|Nàdurra Peated Cask|||Glenlivet|2||1||75
+Torabhaig|Legacy Series 2017||46|Torabhaig|||0||65
+Laphroaig|Select||40|Laphroaig|4||2||45
+Laphroaig|Four Oak||40|Laphroaig|4||2|bulge green f5f4ee b3202a f1f1ec|60
+Bunnahabhain|Eirigh Na Greine||46.3|Bunnahabhain|0|4|3|stout black f2e6dc b8402c d9d6cc|55
+Bunnahabhain|Abhainn Araig||50.8|Bunnahabhain|0|4|3||130
+Elijah Craig|Small Batch||47|@america|0|4|4||33
+1792|Full Proof||62.5|@america|0|5|4||55
+Ryan & Wood|Wheat Whiskey|||@america|0|2|3||45
+Booker's|Boston Batch 2020-02||63.25|@america|0|5|5||200
+First Call|Rye|||@america|0|3|3||40
+Element|Whisky|||@america|0|1|1||35
+Black Eagle|Bourbon||40|@america|0|2|2||15
+Maker's Mark|Bourbon||45|@america|0|3|3||30
+Dalmore|King Alexander III||40|Dalmore|||4||300
+Glendalough|Double Barrel||42|@ireland|0|2|2||40
+Teeling|Single Malt||46|@ireland|0|2|2||60
+Kilbrin|Irish Whiskey||40|@ireland|0|1|1||25
+Green Spot|Pot Still||40|@ireland|0|2|1||65
+Jameson|Cold Brew||30|@ireland|0|4|4|round black 6a6038 f1ecd6 1a1a1a|28
+Bothan|Sherry Expression|||@lowland|0|3|3||40
+Connemara|Peated||40|@ireland|3|1|1||45
+Tullamore Dew|Crock||40|@ireland|0|2|2||35
+Gentleman Jack|Tennessee Whiskey||40|@america|0|2|2||33
+Cù Bòcan|Signature||46|Tomatin|2|3|2||50
+Bellevoye|Triple Malt||40|@world|0|2|2||60
+Chivas Regal|Mizunara||40|@blend|0|2|2||45
+Penderyn|Legend|||@world|0|2|1||50
+Dewar's|15 The Monarch|15|40|@blend|0|3|3||50
+Bushmills|Prohibition Recipe||46|@ireland|0|2|1||45
+Amrut|Fusion||50|@world|2|4|3||75
+Yamazaki|12|12|43|@world|0|3|2||165
+Remy Martin|VSOP Cognac||40|@world|0|4|3||50
+Ardbeg|Uigeadail||54.2|Ardbeg||4|3||85
+Ardbeg|Corryvreckan||57.1|Ardbeg||4|3||100
+Ardbeg|Wee Beastie|5|47.4|Ardbeg|||1||50
+Ardbeg|An Oa||46.6|Ardbeg||3|2||60
+Lagavulin|16|16|43|Lagavulin|||3||110
+Lagavulin|8|8|48|Lagavulin||2|0||75
+Laphroaig|10|10|43|Laphroaig|||2||60
+Laphroaig|Quarter Cask||48|Laphroaig||3|2||60
+Bowmore|12|12|40|Bowmore|||2||60
+Bowmore|15|15|43|Bowmore||4|4||100
+Bowmore|18|18|43|Bowmore||4|4||190
+Bruichladdich|The Classic Laddie||50|Bruichladdich|0||0||65
+Port Charlotte|10|10|50|Bruichladdich|5|3|1||75
+Octomore|Octomore|5||Bruichladdich|5|2|0||180
+Bunnahabhain|12|12|46.3|Bunnahabhain|||3||65
+Bunnahabhain|18|18|46.3|Bunnahabhain||5|4||190
+Caol Ila|12|12|43|Caol Ila|||0||80
+Kilchoman|Machir Bay||46|Kilchoman|||1||65
+Kilchoman|Sanaig||46|Kilchoman||4|3||75
+Talisker|10|10|45.8|Talisker|||2||75
+Talisker|18|18|45.8|Talisker||4|3||290
+Highland Park|12|12|43|Highland Park|||2||55
+Highland Park|18|18|43|Highland Park||4|3||170
+Arran|10|10|46|Arran|||1||60
+Jura|10|10|40|Jura|||2||50
+Jura|12|12|40|Jura|||3||65
+Tobermory|12|12|46.3|Tobermory|||1|round green f0ede2 1f4a3a 1f4a3a|70
+Raasay|Signature||46.4|Raasay|||2||80
+Springbank|10|10|46|Springbank|||1||100
+Springbank|15|15|46|Springbank||4|4||200
+Springbank|18|18|46|Springbank||4|3||350
+Longrow|Peated||46|Springbank|4||1||85
+Kilkerran|12|12|46|Kilkerran|||1||85
+Glen Scotia|Double Cask||46|Glen Scotia|||4||75
+Glen Scotia|15|15|46|Glen Scotia|||3||100
+Glen Scotia|Victoriana||54.2|Glen Scotia||4|4||100
+Auchentoshan|12|12|40|Auchentoshan|||2|broad clear f3ecdc 7a3a1a 2a2a2a|55
+Auchentoshan|Three Wood||43|Auchentoshan||4|5||90
+Glenkinchie|12|12|43|Glenkinchie|||1||65
+Glenfiddich|12|12|40|Glenfiddich|||1||45
+Glenfiddich|15 Solera|15|40|Glenfiddich||3|2|square clear efe0c0 8a3a1a 8a3a1a|70
+Glenfiddich|18|18|40|Glenfiddich||3|3||130
+Balvenie|DoubleWood 12|12|43|Balvenie|||3||75
+Balvenie|Caribbean Cask 14|14|43|Balvenie|||3||90
+Balvenie|PortWood 21|21|43|Balvenie||5|4||290
+Glenlivet|12|12|40|Glenlivet|||1||50
+Glenlivet|15 French Oak|15|40|Glenlivet||3|2||75
+Glenlivet|18|18|43|Glenlivet||4|3||170
+Macallan|12 Sherry Oak|12|43|Macallan|||4||95
+Macallan|12 Double Cask|12|43|Macallan||4|3||75
+Macallan|18 Sherry Oak|18|43|Macallan|||5||400
+Aberlour|12|12|43|Aberlour||4|3||75
+Aberlour|A'bunadh||60|Aberlour|||5||105
+Aberlour|16|16|43|Aberlour|||4||130
+Cragganmore|12|12|40|Cragganmore|||2||75
+Craigellachie|13|13|46|Craigellachie|||1||60
+GlenAllachie|12|12|46|GlenAllachie|||3||80
+GlenAllachie|15|15|46|GlenAllachie||5|5||125
+Glenfarclas|105||60|Glenfarclas|||4||100
+Glenfarclas|17|17|43|Glenfarclas|||4||130
+BenRiach|10|10|43|BenRiach|||2||50
+Benromach|10|10|43|Benromach|||2||55
+Mortlach|12|12|43.4|Mortlach||4|3||65
+Mortlach|16|16|43.4|Mortlach|||4||120
+Glen Grant|12|12|43|Glen Grant|||1||60
+Dalmore|12|12|40|Dalmore||4|4||85
+Dalmore|15|15|40|Dalmore|||4||160
+Dalmore|Cigar Malt||44|Dalmore|||4||150
+Dalwhinnie|15|15|43|Dalwhinnie|||1||75
+Oban|14|14|43|Oban|||2||95
+Oban|Little Bay||43|Oban|||3||75
+Clynelish|14|14|46|Clynelish|||1||80
+Glenmorangie|Original||40|Glenmorangie|||0||45
+Glenmorangie|Quinta Ruban|14|46|Glenmorangie||4|4|curvy clear 1f6a4a ffffff 1f6a4a|60
+Glenmorangie|Signet||46|Glenmorangie||5|4|curvy clear 1f1a1a d9b25a 1f1a1a|280
+Glenmorangie|18|18|43|Glenmorangie||3|2||130
+GlenDronach|12|12|43|GlenDronach|||4||75
+GlenDronach|15 Revival|15|46|GlenDronach|||5||110
+GlenDronach|18 Allardice|18|46|GlenDronach|||5||210
+Glengoyne|12|12|43|Glengoyne|||2||75
+Edradour|10|10|40|Edradour|||3||70
+Deanston|12|12|46.3|Deanston|||1||60
+Tomatin|12|12|43|Tomatin|||2||45
+Loch Lomond|12|12|46|Loch Lomond|||1||45
+Balblair|12|12|46|Balblair|||1||65
+Johnnie Walker|Black Label|12|40|@blend|2|3|3||38
+Johnnie Walker|Double Black||40|@blend|3|3|3||45
+Johnnie Walker|Green Label|15|43|@blend|2|3|2|square clear 1f4a34 e0c27a 1f4a34|70
+Johnnie Walker|18|18|40|@blend|1|4|3|square clear c9a24a 1f1a14 1f1a14|90
+Monkey Shoulder|Monkey Shoulder||43|@blend|0|2|2||35
+Chivas Regal|12|12|40|@blend|0|2|2|round clear ecdcb4 7a1f2f b9b2a0|35
+Dewar's|12|12|40|@blend|0|2|2||22
+Famous Grouse|Famous Grouse||40|@blend|0|2|2||25
+Compass Box|The Peat Monster||46|@blend|4|2|1||65
+Compass Box|The Spice Tree||46|@blend|0|4|3||75
+Redbreast|12|12|40|@ireland|0|4|3||75
+Jameson|Jameson||40|@ireland|0|1|1||30
+Buffalo Trace|Bourbon||45|@america|0|3|3||30
+Blanton's|Single Barrel||46.5|@america|0|4|4||75
+Woodford Reserve|Bourbon||45.2|@america|0|4|3||40
+Knob Creek|9|9|50|@america|0|5|4||40
+Wild Turkey|101||50.5|@america|0|4|4||25
+Four Roses|Single Barrel||50|@america|0|4|3||50
+Bulleit|Bourbon||45|@america|0|3|3||32
+Jack Daniel's|Old No. 7||40|@america|0|2|3||27
+Hibiki|Harmony||43|@world|0|3|2||100
+Nikka|From the Barrel||51.4|@world|1|4|3||80
 `.trim().split('\n').map((l, i) => {
-  const [maker, expr, age, abv, place, smoke, rich, color, look] = l.split('|');
+  const [maker, expr, age, abv, place, smoke, rich, color, look, usd] = l.split('|');
   const d = place[0] === '@' ? null : DISTILLERIES.find(d => d.name === place);
   return { i, maker, expr, age: +age || null, abv: +abv || null, dist: d ? d.name : null, region: d ? d.region : place.slice(1),
     smoke: smoke === '' ? (d ? d.smoke : 0) : +smoke, rich: rich === '' ? (d ? d.rich : 2) : +rich, color: color === '' ? 2 : +color,
-    look: look || LOOKS[maker] };
+    look: look || LOOKS[maker], usd: +usd || null };
 });
 
 const TAGS = ['Smoke', 'Seaweed', 'Bandages', 'Honey', 'Heather', 'Apple', 'Pear', 'Orange', 'Christmas cake', 'Raisin', 'Cherry', 'Banana', 'Vanilla', 'Toffee', 'Chocolate', 'Coffee', 'Ginger', 'Black pepper', 'Oak', 'Leather', 'Biscuit', 'Hay', 'Salt', 'Wet dog'];

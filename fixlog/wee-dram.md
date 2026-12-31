@@ -25,3 +25,17 @@
 - **With each change to the app:** raise `v` in all seven lines of `index.html`.
 - **Network:** the app now reads its own `index.html` again when it comes into view. Nothing else, and nothing is sent.
 - **Check case:** open the app, raise `v` on the server, switch to another app and back: the page reloads once.
+
+## 2026-12-31 — branch: claude/charming-einstein-ifxcyi — what each bottle and the collection is worth   [no engineering calculation]
+- **Why (Mario, 2026-12-31):** "Can we add a cost/price feature as well to track the value of each bottle and the collection".
+- **Where:** "what it is worth" near the top of `app.js` (`usual`, `noted`, `worth`, `inside`, `dollars`, `savePrice`), `worthSay()` for the bottle's page, `worthPart()` and `VIEWS.prices` after the ledger; the last field of each `CATALOG` line in `data.js`.
+- **Before:** one "Paid" field in the edit form, and a "spent" figure in the ledger. **After:**
+  - Bottle page: "Worth now" and "Paid" are typed right there. It says what is left in the bottle and a 1.5 oz dram of it come to, and the difference with what he paid. A figure typed on a later day is added to a dated list. The read-out while pouring shows the cost of the pour.
+  - Ledger: what it would cost to buy every bottle again, the same counting only what is left, what he paid, the five most valuable, and a bar for each region that opens to its bottles.
+  - Price list (`#prices`, from the ledger): every bottle with one box to fill in, for "Worth now" or "Paid", and the total on top.
+  - Settings: price tags on the shelf, off at first. The Add page shows the usual price of what he looks up.
+- **Rules:** a bottle's value is his own figure, else the usual price from the catalog (always shown with "about"). Usual prices are for 700 or 750 ml; for another size they are multiplied by (ml / 750) to the power 0.85. What is left is value x level / size. The paid total includes finished bottles; the comparison does not.
+- **Usual prices are rough guides, not appraisals.** Twelve were set from US shop and auction listings found on 2026-12-31 (Boss Hog XI, Midleton 2015, King Alexander III, Blue Label, Yamazaki 12, Booker's 2020-02, Rock'ndaal 01.1, Loch Gorm, Astar 2017, Offerman Charred Oak, Glendullan 18, Abhainn Araig). The other 177 were written from memory.
+- **Fixed on the way, a fault from the second look:** the search box on the Add page was styled as the look button. It covered the heading, and tapping it switched the look instead of typing. It no longer has the class `look`.
+- **Storage:** `wee-dram-v1` as before; a bottle gains `worths` (a list of `{t, v}`), the record gains `tagged`. Older records open unchanged. **Network:** none new.
+- **Check case:** in a private window the ledger says $6,900 to buy every bottle again and $5,030 counting what is left. Type 250 as "Worth now" for Johnnie Walker Blue Label (usual price $200): the first figure becomes $6,950. Empty the box: $6,900 again.

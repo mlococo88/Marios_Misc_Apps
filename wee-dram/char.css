@@ -83,6 +83,6 @@
 [data-look=poster] .looks input:checked+span{background:var(--loch);color:#fff}[data-look=poster] .looks span{background:var(--chip)}
 @media (min-width:1000px){
   [data-look=char] #nav::before{inset:auto 0 -6px;height:6px}
-  [data-look=char] .find{top:66px}[data-look=char] body{padding-top:66px}[data-look=char] .panel{top:132px}
+  [data-look=char] .find,[data-look=char] .tally{top:66px}[data-look=char] body{padding-top:66px}[data-look=char] .panel{top:132px}
   [data-look=char] .info::before{display:none}
 }

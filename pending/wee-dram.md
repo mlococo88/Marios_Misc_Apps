@@ -14,6 +14,8 @@ Open items, decisions and notes from other chats for `wee-dram/`. See the [READM
 - **The catalog only grows.** `CATALOG` in `data.js` is addressed by line number in `#load=` links, so add new bottles at the end and never reorder or remove a line.
 - **Distillery facts, founding years and strengths** were mostly written from memory. Check one before relying on it.
 
+- **Usual prices** (last field of each `CATALOG` line) are rough guides in US dollars from December 2026. Twelve of the dearer ones were looked up, the other 177 were written from memory. They do not update by themselves. A figure Mario types always wins over them.
+
 ## To identify (from the video of the shelf)
 
 - A dark, square, embossed bottle with a cork, between the Spey box and the Glenturret. Not in the app yet.
