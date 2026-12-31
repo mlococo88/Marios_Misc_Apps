@@ -89,7 +89,7 @@ const SAYS = { coo: 'Moo.', nessie: 'There was nothing there. Ask anyone.', seal
 
 /* ---------- the stack of posters: runs while the shelf scrolls ---------- */
 let stack = [], sweeping = false, wide = innerWidth, tall = innerHeight; // the height only follows a turn of the phone, not the address bar, or the landscapes jump each time it slides away
-const TOUCH = matchMedia('(any-pointer:coarse)').matches; // phones and tablets: the browser there redraws a whole landscape for each part that moves, so they get fewer moving parts
+const TOUCH = matchMedia('(any-pointer:coarse)').matches; // phones and tablets: they run out of picture memory when regions stay stacked under each other or parts of a landscape move by themselves, and then bottles and landscapes go missing. There the regions simply scroll by
 const unit = x => Math.max(0, Math.min(1, x));
 function gather() {
   stack = $$('.panel').map(el => ({ el, far: $('.far', el), mid: $('.mid', el), near: $('.near', el), ph: $('.ph', el), veil: $('.veil', el), dim: $('.dim', el), pan: 0, e: 1 }));
@@ -97,12 +97,12 @@ function gather() {
   stack.forEach((p, i) => p.over = stack.slice(i + 1).find((_, j) => box[i + 1 + j][0] < box[i][1] - 5 && box[i + 1 + j][1] > box[i][0] + 5));
 }
 function layers(p) {
-  const x = p.pan, up = 1 - p.e; if (calm.matches) return;
-  if (p.far && !TOUCH) { p.far.style.transform = `translate(${-26 * x}px,${up * 46}px)`; p.mid.style.transform = `translate(${-70 * x}px,${up * 96}px)`; p.near.style.transform = `translate(${-130 * x}px,${up * 150}px)`; }
+  const x = p.pan, up = 1 - p.e; if (calm.matches || TOUCH) return;
+  if (p.far) { p.far.style.transform = `translate(${-26 * x}px,${up * 46}px)`; p.mid.style.transform = `translate(${-70 * x}px,${up * 96}px)`; p.near.style.transform = `translate(${-130 * x}px,${up * 150}px)`; }
   if (p.ph) { p.ph.style.transform = `translate(${-15 * x}%,${(-up * 9).toFixed(2)}%) scale(${(1.02 + up * .16).toFixed(3)})`; p.veil.style.opacity = (up * 1.05).toFixed(3); p.veil.style.transform = `translateY(${-(1 - up) * 14}%)`; }
 }
 function sweep() {
-  sweeping = false; if (!stack.length || calm.matches || !stack[0].el.isConnected) return;
+  sweeping = false; if (!stack.length || calm.matches || TOUCH || !stack[0].el.isConnected) return;
   const H = tall;
   const top = stack.map(p => p.el.getBoundingClientRect().top);
   stack.forEach((p, i) => {

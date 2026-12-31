@@ -39,7 +39,7 @@
 .smk.two{bottom:-8%;height:88%;animation-duration:44s;animation-direction:reverse;opacity:calc(var(--smk,.3)*.75)}
 @keyframes smk{to{transform:translateX(-50%)}}
 /* a phone or tablet cannot keep moving layers this big over ten landscapes: there the smoke hangs still, in one layer */
-@media (any-pointer:coarse){.smk{animation:none!important;will-change:auto}.smk.two,.veil{display:none}}
+@media (any-pointer:coarse){[data-look=char] .ph{will-change:auto}.smk{animation:none!important;will-change:auto}.smk.two,.veil{display:none}}
 .smk{animation-play-state:paused}.on .smk,.reel .smk{animation-play-state:running}
 [data-look=char] .ledge,[data-look=char] .stagebox::after,[data-look=char] .reel::after{background:linear-gradient(rgba(14,8,4,.12),rgba(14,8,4,.62) 16px),url(oak.jpg) 0 0/1024px 100%;box-shadow:0 -1px 0 #1a0e06,inset 0 2px 0 rgba(255,214,160,.28)}
 [data-look=char] .ledge{height:78px;bottom:0;border-bottom:14px solid transparent;border-image:var(--strip) 40 round;border-image-width:0 0 14px}

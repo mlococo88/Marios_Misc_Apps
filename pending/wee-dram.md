@@ -17,7 +17,7 @@ Open items, decisions and notes from other chats for `wee-dram/`. See the [READM
 - **Usual prices** (last field of each `CATALOG` line) are rough guides in US dollars from December 2026. Twelve of the dearer ones were looked up, the other 177 were written from memory. They do not update by themselves. A figure Mario types always wins over them.
 
 - **No levels (Mario, 2026-12-31).** A bottle is Sleeping (unopened), Awake (open) or With the angels (finished). Do not bring back amounts, ounces or "nearly gone".
-- **Phones and tablets get fewer moving parts** (`TOUCH` in `app.js`, `any-pointer:coarse` in the two style files). Before adding something that moves on the shelf, time it in WebKit, not only in Chrome.
+- **Phones and tablets get fewer moving parts** (`TOUCH` in `app.js`, `any-pointer:coarse` in the two style files). They run out of picture memory otherwise, and bottles and landscapes go missing (Mario's video, 2026-12-31). No `position:sticky` regions, `will-change` or endless animations on the shelf there. Before adding something that moves, test it in Chrome started with `--force-gpu-mem-available-mb=48`, and time it in WebKit.
 - **Ideas offered, not asked for yet:** a tasting night with scores, a wish list with a target price, "saving it for" on a sleeping bottle, who shared it and a photo.
 
 ## To identify (from the video of the shelf)

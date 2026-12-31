@@ -100,7 +100,10 @@ main{overflow-x:clip;padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom
 .crit{cursor:pointer;transform-box:fill-box;transform-origin:50% 100%}
 .puff,.bob,.drift,.beam,.leap,.train,.nessie,.flag{animation-play-state:paused!important}
 .on :is(.puff,.bob,.drift,.beam,.leap,.train,.nessie,.flag){animation-play-state:running!important}
-@media (any-pointer:coarse){.puff,.bob,.drift,.beam,.flag{animation:none!important}.puff{opacity:.5!important}.p2{translate:3px -13px}.p3{translate:8px -25px}.scene :is(.far,.mid,.near){will-change:auto!important}}
+@media (any-pointer:coarse){:is(.puff,.bob,.drift,.beam,.flag,.train,.nessie,.leap):not(.poke){animation:none!important}.puff{opacity:.5!important}.p2{translate:3px -13px}.p3{translate:8px -25px}.scene :is(.far,.mid,.near){will-change:auto!important}
+  .panel{position:relative;top:auto}.panel+.panel{box-shadow:none}.dim{display:none}
+  .poke.leap{animation:jump 1.500s ease-in forwards!important}.poke[data-crit=train]{animation:chug 3s ease-in-out}
+  .panel.seen .bt{animation:none}}
 .puff{animation:puff 6s linear infinite;opacity:0}.p2{animation-delay:-2s}.p3{animation-delay:-4s}
 @keyframes puff{0%{transform:none;opacity:0}10%{opacity:.9}100%{transform:translate(34px,-46px) scale(2.800);opacity:0}}
 .bob{animation:bob 4.500s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
@@ -116,7 +119,8 @@ main{overflow-x:clip;padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom
 .fringe{transform-box:fill-box;transform-origin:50% 0}
 [data-still] :is(.puff,.bob,.drift,.beam,.leap,.train,.nessie,.flag,.smk,.wing,.drop,.flake){animation-play-state:paused!important}
 .poke.dive{animation:dive 2.600s ease-in-out}@keyframes dive{25%,70%{transform:translateY(34px)}}
-.poke.hop{animation:hop .6s ease-out}@keyframes hop{40%{transform:translateY(-22px) rotate(-6deg)}}
+.poke.hop{animation:hop .6s ease-out}@keyframes jump{45%{transform:translate(12px,-74px) rotate(-25deg);opacity:1;animation-timing-function:ease-out}100%{transform:translate(44px,34px) rotate(70deg);opacity:0}}@keyframes chug{50%{transform:translateX(-420px)}50.1%{transform:translateX(560px)}}
+@keyframes hop{40%{transform:translateY(-22px) rotate(-6deg)}}
 .poke.coo{animation:shake .7s ease-in-out}.poke .fringe{animation:shake .35s ease-in-out 2}@keyframes shake{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
 .poke.nessie{animation:duck 3s ease-in-out}@keyframes duck{0%{transform:none}20%,75%{transform:translateY(62px)}}
 
