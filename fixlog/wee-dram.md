@@ -17,3 +17,11 @@
 - **Storage:** unchanged. Built-in bottles keep the ids the link gives them (`v<catalog line>-<number>`), so the link, backups and copies between devices do not double anything.
 - **Not changed:** bottles he adds or changes still stay on their own device until they are sent to another one.
 - **Check case:** open the app in a private window: "85 bottles, 50 open". Remove one and reload: 84. The "Show me examples" check in the entry above needs `HOUSE` emptied first.
+
+## 2026-12-31 — branch: claude/charming-einstein-ifxcyi — the app picks up new versions by itself   [no engineering calculation]
+- **Why (Mario, 2026-12-31):** his phone still said 12 bottles (the examples) after the 85 were online. The browser keeps the site's files for 10 minutes, even through a refresh, and a page left open never fetches them again.
+- **Where:** `?v=` on the seven style and script lines in `index.html`; `VERSION` and `fresh()` at the end of `app.js`.
+- **After:** a refresh always brings the new version. When the app comes back into view it compares its version with the one online and reloads once if there is a newer one, but not while a form, a question or a bottle's page is open.
+- **With each change to the app:** raise `v` in all seven lines of `index.html`.
+- **Network:** the app now reads its own `index.html` again when it comes into view. Nothing else, and nothing is sent.
+- **Check case:** open the app, raise `v` on the server, switch to another app and back: the page reloads once.

@@ -498,6 +498,20 @@ async function takeIn(text) {
   ask(`<h2>${add ? `Put ${plural(add, 'bottle')} on the shelf?` : `Update ${plural(newer.length, 'bottle')}?`}</h2><p>${[add && newer.length ? `${plural(newer.length, 'bottle')} you already have will be updated.` : '', all().some(b => !b.id.startsWith('demo-')) ? 'Everything else on this device stays as it is.' : ''].filter(Boolean).join(' ')}</p><div class="row-btns"><button class="go" id="yes">${add ? 'Put them up' : 'Update'}</button><button class="alt" data-x>Not now</button></div>`, d => $('#yes', d).onclick = () => { d.close(); S.bottles = S.bottles.filter(b => !newer.some(n => n.id === b.id) && !b.id.startsWith('demo-')).concat(newer, fresh); if (keep()) toast('Done. Slàinte.'); play('clink'); filter = { q: '', s: 'all' }; draw(); });
 }
 
+/* A page left open, or on the Home Screen, never fetches a new version by itself. Each time it comes back into view,
+   compare the version in index.html with the one running, and start again if there is a newer one. */
+const VERSION = document.querySelector('script[src*="app.js"]').src.split('v=')[1];
+async function fresh() {
+  if (document.hidden) return;
+  try {
+    const v = (await (await fetch(location.pathname, { cache: 'no-cache' })).text()).match(/app\.js\?v=(\w+)/)?.[1];
+    if (!v || v === VERSION || sessionStorage.getItem('wee-dram-new') === v) return; // only one try for each version
+    if ($('form') || $('#dlg').open || here.v === 'b') return; // not while he is typing or pouring: the next time will do
+    sessionStorage.setItem('wee-dram-new', v); location.reload();
+  } catch {}
+}
+document.addEventListener('visibilitychange', fresh); addEventListener('pageshow', fresh);
+
 stock();
 setLook();
 navigator.storage?.persist?.().catch(() => {});
