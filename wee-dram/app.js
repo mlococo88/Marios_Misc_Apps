@@ -10,11 +10,12 @@ const nameOf = b => [b.maker, String(b.expr) === String(b.maker) ? '' : b.expr].
 const distOf = b => DISTILLERIES.find(d => d.name === b.dist);
 
 /* ---------- the record ----------
-   { v, bottles: [...], look, still, sound, tagged, best, saved }
+   { v, bottles: [...], nights: [...] (tasting nights, games.js), look, still, sound, sway (slosh when tilted), tagged, best, saved }
    bottle: id, maker, expr, age, abv, size (ml), dist, region, smoke, rich, color, look, boxed,
            opened, finished (when, or 0; 1 = opened, nobody knows when),
            price (paid, $), worths [{t, v}] (his own figure for a full one, $, newest last, v null = back to the usual price),
-           bought, notes, tags, coos, pours [{t}], t = last change, gone = removed.
+           bought, notes, tags, coos, pours [{t, w (who shared it)}], photo (its name, sync.js), t = last change, gone = removed,
+           wish (on the wish list, not on the shelf), max (what he would pay for it, $), saving, until (what and which day a sleeping one is kept for).
    Two copies are joined bottle by bottle: the one with the newer t wins. A removed bottle stays in the list as gone, so it stays removed. */
 const num = (v, lo, hi, d) => { const n = +v; return v !== '' && v != null && isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
 const str = (v, n) => String(v ?? '').slice(0, n);
@@ -25,18 +26,20 @@ function clean(b) {
     color: Math.round(num(b.color, 0, 5, 2)), look: str(b.look, 60), boxed: !!b.boxed, opened: num(b.opened, 0, 9e15, 0), finished: num(b.finished, 0, 9e15, 0), price: num(b.price, 0, 1e7, null), bought: /^\d{4}-\d\d-\d\d$/.test(b.bought) ? b.bought : '',
     notes: str(b.notes, 4000), tags: Array.isArray(b.tags) ? b.tags.filter(t => TAGS.includes(t)) : [], coos: Math.round(num(b.coos, 0, 5, 0)),
     worths: Array.isArray(b.worths) ? b.worths.slice(-60).map(w => ({ t: num(w && w.t, 0, 9e15, 0), v: num(w && w.v, 0, 1e7, null) })) : [],
-    pours: Array.isArray(b.pours) ? b.pours.slice(-500).map(p => ({ t: num(p && p.t, 0, 9e15, 0) })) : [], t: num(b.t, 0, 9e15, 0), gone: !!b.gone };
+    pours: Array.isArray(b.pours) ? b.pours.slice(-500).map(p => ({ t: num(p && p.t, 0, 9e15, 0), ...(p && p.w ? { w: str(p.w, 120) } : {}) })) : [],
+    wish: !!b.wish, max: num(b.max, 0, 1e7, null), saving: str(b.saving, 80), until: /^\d{4}-\d\d-\d\d$/.test(b.until) ? b.until : '', photo: /^[\w-]{1,60}\.jpg$/.test(b.photo) ? b.photo : '', t: num(b.t, 0, 9e15, 0), gone: !!b.gone };
 }
 function read() {
-  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && Array.isArray(j.bottles)) return { v: 1, bottles: j.bottles.map(clean), look: j.look === 'char' ? 'char' : 'poster', still: !!j.still, sound: j.sound !== false, tagged: !!j.tagged, best: Object.fromEntries(Object.entries(j.best || {}).filter(([k, v]) => /^\w{1,12}$/.test(k) && v > 0).map(([k, v]) => [k, +v])), saved: +j.saved || 0 }; } catch {}
-  return { v: 1, bottles: [], look: 'poster', sound: true, best: {}, saved: 0 };
+  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && Array.isArray(j.bottles)) return { v: 1, bottles: j.bottles.map(clean), nights: (Array.isArray(j.nights) ? j.nights : []).map(cleanNight), look: j.look === 'char' ? 'char' : 'poster', still: !!j.still, sound: j.sound !== false, tagged: !!j.tagged, best: Object.fromEntries(Object.entries(j.best || {}).filter(([k, v]) => /^\w{1,12}$/.test(k) && v > 0).map(([k, v]) => [k, +v])), sway: typeof j.sway === 'boolean' ? j.sway : null, saved: +j.saved || 0 }; } catch {}
+  return { v: 1, bottles: [], nights: [], look: 'poster', sound: true, best: {}, saved: 0 };
 }
 let S = read();
-function keep() { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch { toast('This browser would not save that. Check that it is not in private mode or out of space.'); return false; } }
-function touch(b) { b.t = Date.now(); if (!S.bottles.includes(b)) S.bottles.push(b); return keep(); }
+function keep() { try { localStorage.setItem(KEY, JSON.stringify(S)); later(); return true; } catch { toast('This browser would not save that. Check that it is not in private mode or out of space.'); return false; } }
+function touch(b) { b.t = Math.max(Date.now(), b.t + 1 || 0); if (!S.bottles.includes(b)) S.bottles.push(b); return keep(); }
 addEventListener('storage', e => { if (e.key === KEY) { S = read(); stock(); setLook(); if (!$('form')) draw(); } }); // changed in another tab
-const all = () => S.bottles.filter(b => !b.gone), shelf = () => all().filter(b => !b.finished), get = id => all().find(b => b.id === id);
-const sealed = b => !b.opened;
+const all = () => S.bottles.filter(b => !b.gone && !b.wish), wishes = () => S.bottles.filter(b => !b.gone && b.wish).sort(byName), shelf = () => all().filter(b => !b.finished), get = id => all().find(b => b.id === id);
+const sealed = b => !b.opened, saved = b => !b.opened && !b.finished && !!b.saving; // saved: sleeping, and kept for something
+const daysTo = d => Math.round((new Date(d + 'T12:00') - new Date().setHours(12, 0, 0, 0)) / 864e5), today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, 0)}-${String(d.getDate()).padStart(2, 0)}`; }, inDays = d => { const n = daysTo(d); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n > 1 ? `in ${n} days` : day(d + 'T12:00'); };
 // a bottle is in one of three states and nothing measures what is in between
 const STATES = { asleep: ['Sleeping', 'unopened'], awake: ['Awake', 'open'], angels: ['With the angels', 'finished'] }, stateOf = b => b.finished ? 'angels' : b.opened ? 'awake' : 'asleep';
 const stateBox = cur => `<fieldset class="wx looks states"><legend>How is it doing?</legend>${Object.entries(STATES).map(([k, [n, g]]) => `<label><input type="radio" name="state" value="${k}"${cur === k ? ' checked' : ''}><span>${n}<small>${g}</small></span></label>`).join('')}</fieldset>`;
@@ -65,7 +68,7 @@ const LOOKBTN = () => `<button class="look" aria-label="${CHAR ? 'Switch to the 
 
 /* ---------- small helpers ---------- */
 let toastT; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3600); }
-function ask(html, wire) { const d = $('#dlg'); d.innerHTML = html; d.showModal(); $$('[data-x]', d).forEach(x => x.onclick = () => d.close()); wire && wire(d); return d; }
+function ask(html, wire) { const d = $('#dlg'); d.innerHTML = html; d.onclose = () => { if (!d.open) d.innerHTML = ''; }; d.showModal(); $$('[data-x]', d).forEach(x => x.onclick = () => d.close()); wire && wire(d); return d; }
 const back = (to = '#shelf') => `<a class="back" href="${to}" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>`;
 const skyOf = r => `--sky:${SCENES[r].sky};--low:${SCENES[r].low};--ground:${SCENES[r].ground};--yarn:${yarn(r)};--yink:${CHAR ? '#efe5d4' : REGIONS[r].ink}`;
 
@@ -86,6 +89,38 @@ const SOUND = {
 };
 function play(n, ...a) { if (S.sound) try { SOUND[n](...a); } catch {} }
 const SAYS = { coo: 'Moo.', nessie: 'There was nothing there. Ask anyone.', seal: 'Away for a swim.', salmon: 'The one that got away.', train: 'Next stop, the pub.', ship: 'All aboard.', light: 'Mind the rocks.', puffin: 'A puffin, off duty.' };
+
+/* ---------- whisky that slops about ----------
+   The surface is turned by an attribute inside the drawing, never by a CSS transform or animation: that would make each bottle a picture of its own again,
+   and tablets run out of memory for those. Only open bottles on the screen move, and nothing runs once they are still. */
+const pools = new Map(); let slant = 0, sloshing = 0, sloshAt = 0; // one pool for each row of bottles: how far it leans (a), how fast (v)
+const inSight = new IntersectionObserver(es => es.forEach(e => { const l = e.target.wet, p = pools.get(l?.row); if (!p) return; if (e.isIntersecting) { p.els.add(l); tip(l, p.a); } else p.els.delete(l); }));
+const tip = (l, a) => l.setAttribute('transform', `rotate(${(a * l.k).toFixed(1)} 50 ${l.dataset.y})`);
+function fillPools() { inSight.disconnect(); pools.clear(); if (calm.matches) return; $$('.row').forEach(row => { pools.set(row, { a: -slant, v: 0, els: new Set() }); $$('.liq', row).forEach((l, i) => { l.row = row; l.k = .85 + i * 7 % 5 * .08; const svg = l.ownerSVGElement; svg.wet = l; inSight.observe(svg); }); }); }
+function nudge(v, row) { if (calm.matches) return; let s = 1; for (const [r, p] of pools) if ((!row || r === row) && p.els.size) { p.v = Math.max(-6, Math.min(6, p.v + v * s)); s = -s; } slop(); }
+function slop() { if (!sloshing) { sloshAt = 0; sloshing = requestAnimationFrame(sloshStep); } }
+function sloshStep(now) {
+  if (sloshAt && now - sloshAt < 12) { sloshing = requestAnimationFrame(sloshStep); return; } // a 120 Hz screen does not need twice the work
+  const n = sloshAt ? Math.min(3, Math.round((now - sloshAt) / 16.7) || 1) : 1; sloshAt = now; let busy = false;
+  for (const p of pools.values()) {
+    if (!p.els.size) { p.a = -slant; p.v = 0; continue; } const was = p.a; for (let i = 0; i < n; i++) { p.v += (-slant - p.a) * .05; p.v *= .93; p.a = Math.max(-24, Math.min(24, p.a + p.v)); }
+    if (Math.abs(p.v) < .04 && Math.abs(p.a + slant) < .1) { p.a = -slant; p.v = 0; } else busy = true; if (p.a !== was) for (const l of p.els) tip(l, p.a);
+  }
+  sloshing = busy ? requestAnimationFrame(sloshStep) : 0;
+}
+// tilting the device: which way is down on the screen, from the two angles the browser gives
+let felt = false; // the device has said how it is held
+function tilted(e) {
+  if (e.beta == null || e.gamma == null) return; felt = true; if (S.sway === false) return; const q = Math.PI / 180, x = Math.cos(e.beta * q) * Math.sin(e.gamma * q), y = Math.sin(e.beta * q), t = (screen.orientation?.angle ?? window.orientation ?? 0) * q;
+  const right = x * Math.cos(t) + y * Math.sin(t), down = y * Math.cos(t) - x * Math.sin(t), to = Math.max(-20, Math.min(20, Math.atan2(right, Math.max(.35, down)) / q * .8));
+  if (Math.abs(to - slant) < 1.5 || document.hidden) return; slant = to; slop(); rig?.feel(); // a hand is never quite still
+}
+// iPhones and iPads tell a page nothing until it has asked, after a tap. Newer versions of Chrome know the same question but do not wait for it, so listen everywhere and ask only when told to.
+// S.sway: true = he ticked it, false = he switched it off, null = never touched
+const gate = window.DeviceOrientationEvent?.requestPermission, askTilt = () => gate ? gate.call(DeviceOrientationEvent).catch(() => 'denied') : Promise.resolve('granted');
+if (!calm.matches) addEventListener('deviceorientation', tilted);
+if (gate && S.sway && !calm.matches) addEventListener('click', () => { if (!felt) askTilt(); }, { once: true });
+addEventListener('error', e => { if (e.target.matches?.('.ph')) e.target.remove(); }, true); // a landscape that did not load leaves the plain sky
 
 /* ---------- the stack of posters: runs while the shelf scrolls ---------- */
 let stack = [], sweeping = false, wide = innerWidth, tall = innerHeight; // the height only follows a turn of the phone, not the address bar, or the landscapes jump each time it slides away
@@ -113,7 +148,7 @@ function sweep() {
   });
 }
 const wake = () => { if (!sweeping && here.v === 'shelf') { sweeping = true; requestAnimationFrame(sweep); } };
-addEventListener('scroll', wake, { passive: true }); addEventListener('resize', () => { if (innerWidth === wide && TOUCH) return; wide = innerWidth; tall = innerHeight; if (here.v === 'shelf') { gather(); wake(); } });
+let lastY = 0; addEventListener('scroll', () => { wake(); if (here.v === 'shelf') { const d = scrollY - lastY; lastY = scrollY; nudge(Math.max(-1.2, Math.min(1.2, d * .012))); } }, { passive: true }); addEventListener('resize', () => { if (innerWidth === wide && TOUCH) return; wide = innerWidth; tall = innerHeight; if (here.v === 'shelf') { gather(); wake(); } });
 // a bottle reached with the keyboard may be on a poster that others cover: go back to where that poster lies
 document.addEventListener('focusin', e => { const p = e.target.matches?.('.bt:focus-visible') && e.target.closest('.panel'); if (!p) return; p.style.position = 'relative'; const y = p.getBoundingClientRect().top + scrollY; p.style.position = ''; scrollTo(0, y - (parseFloat(getComputedStyle(p).top) || 0)); });
 // things that make an entrance when they first come into view
@@ -132,7 +167,7 @@ function draw() {
   (VIEWS[here.v] || VIEWS.shelf)(here.a);
   $$('.look', view).forEach(x => x.onclick = () => { switchLook(CHAR ? 'poster' : 'char'); $('.look')?.focus({ preventScroll: true }); });
   $$('.panel,.stagebox', view).forEach(p => eyes.observe(p));
-  for (const a of $$('#nav a')) a.dataset.v === ({ prices: 'ledger', pick: 'play' }[here.v] || here.v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  for (const a of $$('#nav a')) a.dataset.v === ({ prices: 'ledger', sync: 'ledger', wishes: 'add', want: 'add', pick: 'play' }[here.v] || here.v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
 }
 function go() {
   const n = parse(), was = here;
@@ -156,7 +191,7 @@ addEventListener('hashchange', go);
 VIEWS.shelf = () => {
   const list = shelf(), c = counts(), open = list.filter(b => b.opened).length, t = tartan(c);
   view.innerHTML = `<div class="mast"${CHAR ? '' : ` style="background-image:url(${t.url});background-size:${t.size}px;image-rendering:pixelated"`}>${LOOKBTN()}<div class="patch"><h1>Wee Dram</h1><p>${list.length ? `${plural(list.length, 'bottle')}, ${open} awake` : 'A shelf for your whisky'}</p></div></div>
-  ${list.length ? `<div class="find"><input type="search" id="q" placeholder="Do I own it?" aria-label="Search your bottles" autocomplete="off" value="${esc(filter.q)}"><select id="st" aria-label="Which bottles to show"><option value="all">All</option><option value="open">Awake</option><option value="sealed">Sleeping</option></select></div><div class="panels"></div>`
+  ${list.filter(b => saved(b) && b.until && daysTo(b.until) <= 21).sort((a, b) => a.until < b.until ? -1 : 1).slice(0, 2).map(b => `<a class="due" href="#b/${b.id}"><b>${esc(nameOf(b))}</b> is waiting for ${esc(b.saving)}, ${inDays(b.until)}.</a>`).join('')}${list.length ? `<div class="find"><input type="search" id="q" placeholder="Do I own it?" aria-label="Search your bottles" autocomplete="off" value="${esc(filter.q)}"><select id="st" aria-label="Which bottles to show"><option value="all">All</option><option value="open">Awake</option><option value="sealed">Sleeping</option></select></div><div class="panels"></div>`
     : `<div class="none"><h2>The shelf is bare</h2><p>Add your first bottle, or fill the shelf with a dozen examples to see how it works. You can clear the examples in one tap.</p><div class="row-btns" style="justify-content:center"><a class="go" href="#add">Add a bottle</a><button class="alt" id="demo">Show me examples</button></div></div>`}`;
   if (!list.length) { $('#demo').onclick = demo; return; }
   $('#st').value = filter.s;
@@ -168,16 +203,16 @@ let arrive = true; // bottles are set down one by one, but not when you only ste
 function panels() {
   const q = plainText(filter.q).split(/\s+/).filter(Boolean), hit = b => { const t = plainText(`${nameOf(b)} ${b.dist || ''} ${REGIONS[b.region].name}`); return q.every(w => t.includes(w)); };
   const st = { all: () => 1, open: b => b.opened, sealed }[filter.s];
-  const list = shelf().filter(b => st(b) && hit(b)), el = $('.panels');
+  const list = shelf().filter(b => st(b) && hit(b)), want = q.length && wishes().find(hit), el = $('.panels');
   el.innerHTML = Object.keys(REGIONS).map(r => {
     const bs = list.filter(b => b.region === r).sort(byName); if (!bs.length) return '';
-    return `<section class="panel${bs.length < 7 ? ' half' : ''}" style="${skyOf(r)}${CHAR ? charPanel(r, bs) : ''}"><header><h2>${REGIONS[r].name}</h2><p>${plural(bs.length, 'bottle')}. ${REGIONS[r].line}</p></header>${sceneSVG(r)}<div class="ledge"></div><div class="dim"></div><ul class="row" data-r="${r}">${bs.map((b, i) => `<li style="--i:${i}"><a class="bt" href="#b/${b.id}" data-b="${b.id}">${bottleSVG(b)}${S.tagged && worth(b) ? `<em class="tag">${money(worth(b))}</em>` : ''}<span><b>${esc(b.maker)}</b><i>${esc(b.expr === b.maker ? '' : b.expr)}</i></span></a></li>`).join('')}</ul></section>`;
-  }).join('') || `<div class="none"><h2>No, not that one</h2><p>${q.length ? `Nothing on the shelf matches “${esc(filter.q)}”.` : 'No bottles like that just now.'}</p>${q.length ? `<a class="go" href="#add/${encodeURIComponent(filter.q)}">Add it</a>` : ''}</div>`;
+    return `<section class="panel${bs.length < 7 ? ' half' : ''}" style="${skyOf(r)}${CHAR ? charPanel(r, bs) : ''}"><header><h2>${REGIONS[r].name}</h2><p>${plural(bs.length, 'bottle')}. ${REGIONS[r].line}</p></header>${sceneSVG(r)}<div class="ledge"></div><div class="dim"></div><ul class="row" data-r="${r}">${bs.map((b, i) => `<li style="--i:${i}"><a class="bt" href="#b/${b.id}" data-b="${b.id}">${bottleSVG(b)}${S.tagged && worth(b) ? `<em class="tag">${money(worth(b))}</em>` : ''}${saved(b) ? '<em class="tag kept">saved</em>' : ''}<span><b>${esc(b.maker)}</b><i>${esc(b.expr === b.maker ? '' : b.expr)}</i></span></a></li>`).join('')}</ul></section>`;
+  }).join('') || (want ? `<div class="none"><h2>Not yet, but you want it</h2><p>${esc(nameOf(want))} is on your wish list${want.max ? `. You would pay up to ${money(want.max)}` : ''}.</p><a class="go" href="#wishes">Open the wish list</a></div>` : '') || `<div class="none"><h2>No, not that one</h2><p>${q.length ? `Nothing on the shelf matches “${esc(filter.q)}”.` : 'No bottles like that just now.'}</p>${q.length ? `<div class="row-btns" style="justify-content:center"><a class="go" href="#add/${encodeURIComponent(filter.q)}">Add it</a><a class="alt" href="#want/${encodeURIComponent(filter.q)}">Wish for it</a></div>` : ''}</div>`;
   const half = $$('.half', el); if (half.length % 2) half.at(-1).classList.remove('half'); // no gap beside the last one on wide screens
-  gather(); wake();
+  gather(); wake(); fillPools();
   $$('.panel', el).forEach(p => {
-    eyes.observe(p); if (arrive) entrance(p); const row = $('.row', p), me = stack.find(s => s.el === p);
-    row.onscroll = () => { const x = row.scrollLeft; me.pan = x / Math.max(1, row.scrollWidth - row.clientWidth); layers(me); };
+    eyes.observe(p); if (arrive) entrance(p); const row = $('.row', p), me = stack.find(s => s.el === p); let last = row.scrollLeft;
+    row.onscroll = () => { const x = row.scrollLeft; nudge((x - last) * .05, row); last = x; me.pan = x / Math.max(1, row.scrollWidth - row.clientWidth); layers(me); };
   });
 }
 // drag the shelf along with a mouse
@@ -206,20 +241,25 @@ VIEWS.b = id => {
   view.innerHTML = `<article class="one"><div class="stagebox" style="${skyOf(b.region)}${CHAR ? charPanel(b.region, [b]) : ''}">${back(b.finished ? '#ledger' : '#shelf')}${step(prev, 'prev', 'Previous', 'M15 5l-7 7 7 7')}${step(next, 'next', 'Next', 'M9 5l7 7-7 7')}${sceneSVG(b.region)}<svg id="stage" viewBox="0 0 360 380" preserveAspectRatio="xMidYMax meet" role="img" aria-label="${esc(nameOf(b))}"></svg></div>
   <div class="info"><header><h1>${esc(b.maker)}<small>${esc(b.expr === b.maker ? '' : b.expr)}</small></h1><p class="meta">${[r.name, b.age ? `${b.age} years old` : 'no age given', b.abv ? `${b.abv}%` : ''].filter(Boolean).join(', ')}</p>${d?.say ? `<p class="say">Say it: ${esc(d.say)}</p>` : ''}</header>
   <div class="pourbox" id="pb"></div>
+  ${stateOf(b) === 'asleep' ? `<section id="keepfor"><h2>Saving it for</h2><div class="f"><div class="h"><label class="t" for="sv">What</label><input id="sv" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Our anniversary" value="${esc(b.saving)}"></div><div class="h"><label class="t" for="un">When, if there is a day</label><input id="un" type="date" value="${b.until}"></div></div><p class="hint">Pick for me leaves a saved bottle alone, and the shelf reminds you three weeks ahead.</p></section>` : ''}
   <section><h2>How many coos?</h2><div class="coos"><div class="c" aria-hidden="true">${`<svg viewBox="-2 0 68 60">${COO}</svg>`.repeat(5)}</div><input type="range" id="coos" min="0" max="5" step="1" value="${b.coos}" aria-label="Rating in coos"></div><p class="coosay"><span id="cs"></span> <button class="plain" id="cz">Clear</button></p></section>
   <section><h2>What it is worth</h2><div class="f"><div class="h"><label class="t" for="worth">Worth now, $</label>${priceBox('worth', b, 'worth', 'enterkeyhint="done" aria-describedby="wsay"')}</div><div class="h"><label class="t" for="paid">Paid, $</label>${priceBox('paid', b, 'paid', 'enterkeyhint="done"')}</div></div><div id="wsay" aria-live="polite"></div></section>
   <section><h2>What is in there?</h2><div class="tags">${TAGS.map(t => `<label><input type="checkbox" value="${esc(t)}"${b.tags.includes(t) ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div></section>
   <section><h2><label for="notes">Notes</label></h2><textarea id="notes" placeholder="Who gave it to you, what it went with, whether you would buy it again.">${esc(b.notes)}</textarea></section>
+  <section><h2>Photo</h2><div id="snap"></div></section>
+  <section id="drams"></section>
   ${d ? `<section><h2>${esc(d.name)}</h2><p>${esc([d.fact, `Founded in ${d.year}.`].filter(Boolean).join(' '))}</p><p style="margin-top:8px"><a href="#map/${encodeURIComponent(d.name)}">See it on the map</a></p></section>` : ''}
-  <section><dl class="facts">${b.bought ? `<dt>Bought</dt><dd>${day(b.bought + 'T12:00')}</dd>` : ''}<dt>Bottle</dt><dd>${b.size} ml</dd>${b.opened > 1 ? `<dt>Woken</dt><dd>${day(b.opened)}</dd>` : ''}${b.pours.length ? `<dt>Last dram</dt><dd>${day(b.pours.at(-1).t)}</dd>` : ''}</dl></section>
+  <section><dl class="facts">${b.bought ? `<dt>Bought</dt><dd>${day(b.bought + 'T12:00')}</dd>` : ''}<dt>Bottle</dt><dd>${b.size} ml</dd>${b.opened > 1 ? `<dt>Woken</dt><dd>${day(b.opened)}</dd>` : ''}${b.saving && b.opened ? `<dt>Was saved for</dt><dd>${esc(b.saving)}</dd>` : ''}</dl></section>
   <div class="row-btns"><a class="alt" href="#edit/${b.id}">Edit</a><button class="alt" id="again">Add another</button><button class="plain" id="rm">Remove</button></div></div></article>`;
   const coo = () => { const n = +$('#coos').value; $$('.coos svg').forEach((s, i) => s.classList.toggle('y', i < n)); $('#cs').textContent = COOWORDS[n]; $('#cz').hidden = !n; $('#coos').setAttribute('aria-valuetext', n ? `${n} out of 5 coos` : 'Not rated'); };
   coo(); $('#coos').oninput = coo; $('#cz').onclick = () => { $('#coos').value = 0; coo(); $('#coos').onchange(); $('#coos').focus(); }; $('#coos').onchange = () => { b.coos = +$('#coos').value; touch(b); if (b.coos === 5) play('coo'); };
   $$('.tags input').forEach(i => i.onchange = () => { b.tags = $$('.tags input:checked').map(x => x.value); touch(b); });
   for (const el of [$('#worth'), $('#paid')]) { el.onchange = () => { savePrice(el, b); worthSay(b); }; el.onkeydown = e => { if (e.key === 'Enter') el.blur(); }; }
+  photoPart(b); const kept = () => { const v = str($('#sv').value.trim(), 80), u = $('#un').value; if (v === b.saving && u === b.until) return; b.saving = v; b.until = u; touch(b); toast(v ? 'Saved for later.' : 'Not saved for anything now.'); };
+  if ($('#sv')) { $('#sv').onchange = $('#un').onchange = kept; $('#sv').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); }; }
   let nt; const saveNotes = () => { clearTimeout(nt); const v = $('#notes')?.value; if (v != null && v !== b.notes) { b.notes = str(v, 4000); touch(b); } }; $('#notes').oninput = () => { clearTimeout(nt); nt = setTimeout(saveNotes, 500); }; $('#notes').onblur = saveNotes;
-  $('#again').onclick = () => { const n = clean({ ...b, id: uid(), opened: 0, finished: 0, pours: [], boxed: false, bought: '' }); touch(n); toast(`Another ${b.maker} is on the shelf.`); location.hash = '#b/' + n.id; };
-  $('#rm').onclick = () => ask(`<h2>Remove ${esc(nameOf(b))}?</h2><p>This takes the bottle and its history out of your collection. If you drank it, choose “With the angels” instead and it stays in the ledger.</p><div class="row-btns"><button class="go" id="yes">Remove it</button><button class="alt" data-x>Keep it</button></div>`, d => $('#yes', d).onclick = () => { d.close(); b.gone = true; touch(b); toast(`${b.maker} is off the shelf.`); location.hash = '#shelf'; });
+  $('#again').onclick = () => { const n = clean({ ...b, id: uid(), opened: 0, finished: 0, pours: [], boxed: false, bought: '', photo: '', saving: '', until: '' }); touch(n); toast(`Another ${b.maker} is on the shelf.`); location.hash = '#b/' + n.id; };
+  $('#rm').onclick = () => ask(`<h2>Remove ${esc(nameOf(b))}?</h2><p>This takes the bottle and its history out of your collection. If you drank it, choose “With the angels” instead and it stays in the ledger.</p><div class="row-btns"><button class="go" id="yes">Remove it</button><button class="alt" data-x>Keep it</button></div>`, d => $('#yes', d).onclick = () => { d.close(); unphoto(b); b.gone = true; touch(b); toast(`${b.maker} is off the shelf.`); location.hash = '#shelf'; });
   rig = pourRig(b);
   // swipe to go along the shelf
   const box = $('.stagebox'); let sx = null, sy; box.onpointerdown = e => { sx = e.target.closest(e.pointerType === 'mouse' ? '#grab,.step,.back' : '.step,.back') ? null : e.clientX; sy = e.clientY; };
@@ -232,6 +272,12 @@ function worthSay(b) {
   if (w && !b.finished) { say.push(`A 1.5 oz dram of it comes to ${about(b, w * DRAM_ML / b.size)}.`); if (p != null) say.push(Math.round(w) === Math.round(p) ? 'A full one is worth what you paid.' : `A full one is worth ${about(b, Math.abs(w - p))} ${w > p ? 'more' : 'less'} than you paid.`); }
   el.innerHTML = `<p>${say.join(' ')}</p>${own.length > 1 ? `<ul class="log">${own.slice(-6).reverse().map(x => `<li><span>${day(x.t)}</span><span>${money(x.v)}</span></li>`).join('')}</ul>` : ''}`;
 }
+
+// who shared a dram: names are typed as "Ann, Dave and Mario"
+const names = w => String(w || '').split(/\s*(?:,|&|\band\b)\s*/i).map(n => n.trim()).filter(Boolean);
+const company = () => { const c = new Map(); for (const b of all()) for (const p of b.pours) for (const n of new Set(names(p.w))) { const k = plainText(n), x = c.get(k) || [n, 0]; x[1]++; c.set(k, x); } return [...c.values()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
+const withWhom = p => p.w ? `, with ${esc(p.w)}` : '';
+function drams(b) { const el = $('#drams'), n = b.pours.length; if (el) el.innerHTML = n ? `<h2>${plural(n, 'dram')} poured</h2><ul class="log">${b.pours.slice(-6).reverse().map(p => `<li><span>${day(p.t)}${withWhom(p)}</span></li>`).join('')}</ul>${n > 6 ? `<p class="hint">The latest six.</p>` : ''}` : ''; }
 
 /* the bottle on its stage: take it out of its box, pull the cork, pour a dram, send it to the angels */
 const DRAM_ML = 1.5 * 29.574;
@@ -257,8 +303,8 @@ function pourRig(b) {
       const r = ang * Math.PI / 180, lx = lip.x + s.cap * K * Math.cos(r) + 1, ly = lip.y + s.cap * K * Math.sin(r);
       jet.setAttribute('d', `M${lx} ${ly}Q${GX - 1} ${ly + 5} ${GX} ${ly + 26}V${GY + GK * inGlass() + 3}`); jet.setAttribute('stroke-width', 4.200 + Math.sin(now / 40) * .6); jet.style.opacity = 1; if (glass >= DRAM_ML) poured(); }
     else jet.style.opacity = 0;
-    place(); pv += -(ang - was) * .5 - phi * .06; pv *= .9; phi = calm.matches ? 0 : Math.max(-26, Math.min(26, phi + pv));
-    raf = pouring || k !== target || Math.abs(pv) > .02 || Math.abs(phi) > .05 ? requestAnimationFrame(step) : 0;
+    place(); pv += -(ang - was) * .5 - (phi - slant) * .06; pv *= .9; phi = calm.matches ? 0 : Math.max(-26, Math.min(26, phi + pv));
+    raf = pouring || k !== target || Math.abs(pv) > .02 || !calm.matches && Math.abs(phi - slant) > .05 ? requestAnimationFrame(step) : 0;
   };
   const run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } };
   const again = () => { stop(); rig = pourRig(b); return rig; };
@@ -268,7 +314,8 @@ function pourRig(b) {
   const done = () => { glass = 0; entry = null; swig = 0; const c = $('.cork', G); if (c) c.style.visibility = ''; place(); panel(); };
   const drink = () => { if (swig) return; swig = 1; const t0 = performance.now(), dur = calm.matches ? 1 : 1500; play('clink');
     const f = t => { if (dead) return; const u = Math.min(1, (t - t0) / dur), up = Math.sin(Math.min(1, u * 1.15) * Math.PI); glass = DRAM_ML * (1 - Math.min(1, Math.max(0, (u - .25) / .4))); gl.setAttribute('transform', `translate(${GX - up * 60} ${GY - up * 120}) rotate(${-up * 62}) scale(${GK})`); place(); if (u < 1) requestAnimationFrame(f); else { gl.setAttribute('transform', `translate(${GX} ${GY}) scale(${GK})`); done(); toast('Slàinte mhath! Say it: SLAN-cha VA. Good health.'); } }; requestAnimationFrame(f); };
-  const cork = () => { play('pop'); navigator.vibrate?.(30); b.opened = Date.now(); touch(b); const c = $('.cork', G), end = () => { if (dead) return; again(); toast('Awake. Best enjoyed soon, or slowly.'); };
+  const cork = sure => { if (saved(b) && sure !== true) { panel(); return ask(`<h2>Open it now?</h2><p>You are saving this one for ${esc(b.saving)}${b.until ? `, ${inDays(b.until)}` : ''}.</p><div class="row-btns"><button class="go" data-x>Leave it asleep</button><button class="alt" id="yes">Open it anyway</button></div>`, d => $('#yes', d).onclick = () => { d.close(); cork(true); }); }
+    play('pop'); navigator.vibrate?.(30); b.opened = Date.now(); touch(b); const c = $('.cork', G), end = () => { if (dead) return; $('#keepfor')?.remove(); again(); toast('Awake. Best enjoyed soon, or slowly.'); };
     if (calm.matches || !c?.animate) return end(); c.style.transformBox = 'fill-box'; c.animate([{ transform: 'none' }, { transform: 'translate(0,-5px)', offset: .12 }, { transform: 'translate(34px,-120px) rotate(240deg)', offset: .5, easing: 'ease-in' }, { transform: 'translate(96px,120px) rotate(560deg)' }], { duration: 900, easing: 'ease-out' }).finished.then(end, end); };
   const unbox = () => { b.boxed = false; touch(b); const bx = $('.box', G), end = () => { if (!dead) again(); }; if (calm.matches || !bx) return end();
     bx.insertAdjacentHTML('beforebegin', `<g class="rise">${bottleArt(b)}</g>`); if (S.sound) try { hiss(.5, 1500, .12); } catch {} bx.style.transformBox = 'fill-box'; bx.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-14px)', offset: .15 }, { transform: 'translateY(300px)', opacity: 1 }], { duration: 850, easing: 'cubic-bezier(.5,0,.8,.6)' }).finished.then(end, end); };
@@ -283,28 +330,45 @@ function pourRig(b) {
   function panel() {
     worthSay(b); const on = document.activeElement, held = pb.contains(on) && (on.name === 'state' ? '[name=state]:checked' : '#act'), is = stateOf(b), lastly = b.pours.at(-1);
     const [act, label, say] = is === 'angels' ? [null, '', `Finished ${day(b.finished)}. The angels have it now.`] : b.boxed ? [unbox, 'Take it out of the box', 'Still in its box.'] : is === 'asleep' ? [cork, 'Pull the cork', 'Fast asleep. Nobody has opened it yet.'] : glass ? [drink, 'Drink it', 'A 1.5 oz dram, poured.'] : [pour, 'Pour a dram', lastly ? `Last poured ${day(lastly.t)}.` : 'Awake, and good company.'];
-    pb.innerHTML = `${act ? `<button class="go" id="act">${label}</button>` : ''}<p>${say}${glass ? ' <button class="plain" id="undo">Pour it back</button>' : ''}</p>${stateBox(is)}`;
-    if (act) $('#act').onclick = () => { watch(); act(); }; if (glass) $('#undo').onclick = undo; $$('[name=state]', pb).forEach(x => x.onchange = () => become(x.value)); if (held) $(held)?.focus({ preventScroll: true });
+    pb.innerHTML = `${act ? `<button class="go" id="act">${label}</button>` : ''}<p>${say}${glass ? ' <button class="plain" id="undo">Pour it back</button>' : ''}</p>${glass && entry ? `<div class="f"><div><label class="t" for="with">Sharing it with</label><input id="with" list="pals" maxlength="120" autocomplete="off" enterkeyhint="done" placeholder="Nobody, or a few names" value="${esc(entry.w)}"><datalist id="pals">${company().map(([n]) => `<option value="${esc(n)}">`).join('')}</datalist></div></div>` : ''}${stateBox(is)}`;
+    if (act) $('#act').onclick = () => { watch(); act(); }; if ($('#with')) { $('#with').onchange = e => { entry.w = str(e.target.value.trim(), 120); touch(b); drams(b); }; $('#with').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); }; } drams(b); if (glass) $('#undo').onclick = undo; $$('[name=state]', pb).forEach(x => x.onchange = () => become(x.value)); if (held) $(held)?.focus({ preventScroll: true });
   }
   const stop = () => { dead = true; cancelAnimationFrame(raf); };
   G.onclick = () => $('#act')?.click();
   place(); panel(); pv = calm.matches ? 0 : 3; run();
-  return { stop, cork };
+  return { stop, cork, feel: run };
 }
 const wings = () => `<g fill="#fff" stroke="#b9c9d6" stroke-width="1.500"><path class="wing" d="M24 130C0 96-40 92-62 108c10 2 16 6 18 10-8 0-14 2-20 6 10 2 16 6 20 12-6 0-10 2-14 6 24 14 58 14 82 4z"/><path class="wing r" d="M76 130c24-34 64-38 86-22-10 2-16 6-18 10 8 0 14 2 20 6-10 2-16 6-20 12 6 0 10 2 14 6-24 14-58 14-82 4z"/></g><ellipse cx="50" cy="-6" rx="20" ry="6" fill="none" stroke="#ffe07a" stroke-width="4"/>`;
 
 /* add: look it up first */
-VIEWS.add = q0 => {
-  view.innerHTML = `<div class="page pad"><h1>What did you get?</h1><p class="sub">Type a name. Most well known bottles are here and fill themselves in.</p><div style="margin-top:18px"><input id="aq" type="search" autocomplete="off" aria-label="Whisky name" placeholder="Lagavulin 16" value="${esc(q0)}" style="width:100%;min-height:56px;padding:0 18px;border:2px solid var(--ink);border-radius:12px;font-size:20px;background:var(--field)"></div><ul class="hits"></ul><p><a class="alt" id="byhand" href="#edit">Fill it in by hand</a></p></div>`;
+VIEWS.add = (q0, want) => {
+  view.innerHTML = `<div class="page pad"><h1>${want ? 'What do you want?' : 'What did you get?'}</h1><p class="sub">Type a name. Most well known bottles are here${want ? ', and one tap puts them on the list' : ' and fill themselves in'}.</p><div style="margin-top:18px"><input id="aq" type="search" autocomplete="off" aria-label="Whisky name" placeholder="Lagavulin 16" value="${esc(q0)}" style="width:100%;min-height:56px;padding:0 18px;border:2px solid var(--ink);border-radius:12px;font-size:20px;background:var(--field)"></div><ul class="hits"></ul><div class="row-btns"><a class="alt" id="byhand" href="#edit">Fill it in by hand</a><a class="plain" href="#wishes">${want ? 'Back to the wish list' : `Wish list${wishes().length ? ` (${wishes().length})` : ''}`}</a></div></div>`;
+  const onList = c => wishes().some(x => x.maker === c.maker && x.expr === c.expr);
   const inp = $('#aq'), run = () => {
     const q = plainText(inp.value).split(/\s+/).filter(Boolean), own = b => shelf().filter(x => x.maker === b.maker && x.expr === b.expr).length;
     const hits = q.length ? CATALOG.filter(c => { const t = plainText(`${c.maker} ${c.expr} ${c.age || ''} ${c.dist || ''}`); return q.every(w => t.includes(w)); }).slice(0, 14) : [];
     const more = q.length ? DISTILLERIES.filter(d => q.every(w => plainText(d.name).includes(w))).slice(0, 4) : [];
-    $('.hits').innerHTML = hits.map(c => { const n = own(c); return `<li><button data-c="${c.i}">${bottleSVG(c)}<span><b>${esc(nameOf(c))}</b>${REGIONS[c.region].name}${c.abv ? `, ${c.abv}%` : ''}${c.usd ? `, about ${money(c.usd)}` : ''}${n ? `<br><span class="own">You have ${n === 1 ? 'this one' : n}</span>` : ''}</span></button></li>`; }).join('') + more.map(d => `<li><button data-d="${esc(d.name)}">${bottleSVG({ maker: d.name, expr: '', look: LOOKS[d.name], color: 2 })}<span><b>Another ${esc(d.name)}</b>You fill in which one</span></button></li>`).join('');
+    $('.hits').innerHTML = hits.map(c => { const n = own(c); return `<li><button data-c="${c.i}">${bottleSVG(c)}<span><b>${esc(nameOf(c))}</b>${REGIONS[c.region].name}${c.abv ? `, ${c.abv}%` : ''}${c.usd ? `, about ${money(c.usd)}` : ''}${n ? `<br><span class="own">You have ${n === 1 ? 'this one' : n}</span>` : ''}${onList(c) ? '<br><span class="own">On your wish list</span>' : ''}</span></button></li>`; }).join('') + more.map(d => `<li><button data-d="${esc(d.name)}">${bottleSVG({ maker: d.name, expr: '', look: LOOKS[d.name], color: 2 })}<span><b>Another ${esc(d.name)}</b>You fill in which one</span></button></li>`).join('');
     $('#byhand').href = '#edit/new:' + encodeURIComponent(inp.value.trim());
   };
   inp.oninput = run; run(); if (!q0 && matchMedia('(pointer:fine)').matches) inp.focus();
-  $('.hits').onclick = e => { const x = e.target.closest('button'); if (!x) return; location.hash = x.dataset.c ? '#edit/c:' + x.dataset.c : '#edit/d:' + encodeURIComponent(x.dataset.d); };
+  $('.hits').onclick = e => { const x = e.target.closest('button'); if (!x) return; if (want && x.dataset.c) { const c = CATALOG[+x.dataset.c]; if (onList(c)) toast('That one is on the list already.'); else { const n = fromCatalog(c); n.wish = true; touch(n); toast(`${c.maker} is on the wish list.`); justWished = n.id; } location.hash = '#wishes'; return; }
+    location.hash = x.dataset.c ? '#edit/c:' + x.dataset.c : '#edit/d:' + encodeURIComponent(x.dataset.d); };
+};
+VIEWS.want = q => VIEWS.add(q, true);
+let justWished = '';
+VIEWS.wishes = () => {
+  const list = wishes(), row = b => `<li data-id="${b.id}">${bottleSVG({ ...b, boxed: false })}<div><b>${esc(nameOf(b))}</b><span>${[REGIONS[b.region].name, b.abv ? `${b.abv}%` : ''].filter(Boolean).join(', ')}${usual(b) ? `. Usually about ${money(usual(b))}` : ''}</span></div><div class="cap"><label for="m-${b.id}">Buy it at or under</label><span class="usd"><input id="m-${b.id}" data-k="max" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${b.max ?? ''}"></span></div><div class="memo"><label for="n-${b.id}">Note</label><input id="n-${b.id}" data-k="notes" autocomplete="off" enterkeyhint="done" maxlength="200" placeholder="Where you saw it, who poured it" value="${esc(b.notes)}"></div><div class="row-btns"><button class="alt" data-do="got">Got it</button><button class="plain" data-do="rm">Take it off</button></div></li>`;
+  const cap = sum(list, b => b.max ?? usual(b));
+  view.innerHTML = `<div class="page pad"><h1>Wish list</h1><p class="sub">${list.length ? `${plural(list.length, 'bottle')} to look out for, ${money(cap)} for the lot at most.` : 'Bottles you would like to own, and the most you would pay. Searching the shelf in a shop finds them too.'}</p><p style="margin-top:18px"><a class="go" href="#want">Wish for a bottle</a></p>${list.length ? `<ul class="wishes">${list.map(row).join('')}</ul>` : ''}</div>`;
+  if (!list.length) return; const ul = $('.wishes'), of = e => S.bottles.find(b => b.id === e.target.closest('li')?.dataset.id);
+  ul.onchange = e => { const b = of(e), k = e.target.dataset.k; if (!b || !k) return; if (k === 'notes') { b.notes = str(e.target.value.trim(), 200); touch(b); return; } const v = dollars(e.target.value); if (Number.isNaN(v)) { e.target.setAttribute('aria-invalid', 'true'); toast('Type a price like 85 or 62.50.'); return; } e.target.removeAttribute('aria-invalid'); e.target.value = v ?? ''; b.max = v; touch(b); $('.sub', view).textContent = `${plural(wishes().length, 'bottle')} to look out for, ${money(sum(wishes(), x => x.max ?? usual(x)))} for the lot at most.`; };
+  ul.onkeydown = e => { if (e.key === 'Enter' && e.target.matches('input')) e.target.blur(); };
+  ul.onclick = e => { const b = of(e), what = e.target.dataset.do; if (!b || !what) return;
+    if (what === 'rm') { b.gone = true; touch(b); toast(`${b.maker} is off the list.`); draw(); $('h1', view).tabIndex = -1; $('h1', view).focus({ preventScroll: true }); return; }
+    ask(`<h2>You got it</h2><p>${esc(nameOf(b))} moves to the shelf, fast asleep.</p><form class="f" method="dialog"><div class="h"><label class="t" for="gp">What did you pay, $</label><input id="gp" type="text" inputmode="decimal" autocomplete="off"></div><p class="err" id="gpe" role="alert"></p><div class="row-btns"><button class="go">Put it on the shelf</button><button type="button" class="alt" data-x>Not yet</button></div></form>`, d => $('form', d).onsubmit = ev => { const v = dollars($('#gp', d).value); if (Number.isNaN(v)) { ev.preventDefault(); $('#gpe', d).textContent = 'Type a price like 85 or 62.50, or leave it empty.'; $('#gp', d).focus(); return; }
+      b.wish = false; b.price = v; b.bought = today(); touch(b); d.close(); play('clink'); toast(`${b.maker} is on the shelf.`); location.hash = '#b/' + b.id; }); };
+  if (justWished) { $(`#m-${justWished}`)?.scrollIntoView({ block: 'center' }); justWished = ''; }
 };
 const LABELS = ['f3eee2 1d2329', 'f3eee2 7a1f2b', 'f3eee2 1f3f63', 'f3eee2 1e5a38', '1b1b1e e8c46a', '1b1b1e e8ecec', '1f3a63 f0ead8', '7a1f2b f0e0b8', '1e5a38 f0e6c8', 'f3a81f 24304a', 'b3202a ffffff', 'd9d2c0 3a2a1c'];
 VIEWS.edit = a => {
@@ -331,7 +395,7 @@ VIEWS.edit = a => {
   <fieldset><legend>Label</legend><div class="sw">${swatches('label', labels, lk.label, v => `<span style="--c:#${v.slice(0, 6)};color:#${v.slice(7)}">A</span>`)}</div></fieldset>
   <div class="h"><label class="t" for="price">Paid, $</label><input id="price" name="price" type="number" inputmode="decimal" step="any" min="0" value="${b.price ?? ''}"></div>
   <div class="h"><label class="t" for="bought">Bought on</label><input id="bought" name="bought" type="date" value="${b.bought}"></div>
-  <div class="row-btns"><button class="go">${isNew ? 'Put it on the shelf' : 'Save changes'}</button><a class="plain" style="display:inline-flex;align-items:center" href="${isNew ? '#add' : '#b/' + b.id}">Cancel</a></div></form></div>`;
+  <div class="row-btns"><button class="go">${isNew ? 'Put it on the shelf' : 'Save changes'}</button>${isNew ? '<button class="alt" value="wish">Only wish for it</button>' : ''}<a class="plain" style="display:inline-flex;align-items:center" href="${isNew ? '#add' : '#b/' + b.id}">Cancel</a></div></form></div>`;
   const f = $('form'), prev = $('.preview');
   const gather = () => { const d = new FormData(f), g = n => d.get(n), size = num(g('size'), 20, 6000, 750), st = g('state'), maker = g('maker').trim(), dist = DISTILLERIES.find(x => x.name.toLowerCase() === maker.toLowerCase())?.name || (maker === b.maker ? b.dist : null);
     return clean({ ...b, maker, expr: g('expr').trim(), age: g('age'), abv: g('abv'), region: g('region'), dist, size, opened: st === 'asleep' ? 0 : b.opened || (isNew ? 1 : Date.now()), finished: st === 'angels' ? b.finished || Date.now() : 0, boxed: !!g('boxed'), smoke: g('smoke'), rich: g('rich'), color: g('color'), look: `${g('shape')} ${g('glass')} ${g('label')} ${lk.cap}`, price: g('price'), bought: g('bought') }); };
@@ -339,6 +403,7 @@ VIEWS.edit = a => {
   $('#maker').onchange = () => { const v = $('#maker').value.trim(), d = DISTILLERIES.find(x => x.name.toLowerCase() === v.toLowerCase()); if (d && isNew) { $('#region').value = d.region; $('#smoke').value = d.smoke; $('#rich').value = d.rich; } show(); };
   f.oninput = show; show();
   f.onsubmit = e => { e.preventDefault(); const n = gather(); $('#e1').hidden = !!n.maker; if (!n.maker) { $('#maker').setAttribute('aria-invalid', 'true'); $('#maker').focus(); return; }
+    if (isNew && e.submitter?.value === 'wish') { Object.assign(n, { id: uid(), wish: true, opened: 0, finished: 0, boxed: false, price: null, bought: '' }); touch(n); toast(`${n.maker} is on the wish list.`); justWished = n.id; location.hash = '#wishes'; return; }
     if (isNew) { n.id = uid(); touch(n); play('clink'); toast(`${n.maker} is on the shelf.`); } else { Object.assign(get(b.id), n); touch(get(b.id)); toast('Saved.'); }
     location.hash = '#b/' + n.id; };
 };
@@ -415,8 +480,9 @@ const WEATHER = {
 };
 let wx = 'any', openOnly = true, tickT;
 VIEWS.play = a => playRoom(a); // games.js
+VIEWS.sync = () => syncPage(); // sync.js
 VIEWS.pick = () => {
-  const has = shelf();
+  const has = shelf().filter(b => !saved(b)), kept = shelf().length - has.length;
   view.innerHTML = `<div class="picker picks">${back('#play')}<div class="pagehead"><h1>What will it be?</h1><p class="sub">${has.length ? WEATHER[wx].d : 'Put a few bottles on the shelf first, then come back.'}</p>${has.length ? `<fieldset class="wx"><legend>How is it outside?</legend>${Object.entries(WEATHER).map(([k, w]) => `<label><input type="radio" name="wx" value="${k}"${k === wx ? ' checked' : ''}><span>${w.n}</span></label>`).join('')}</fieldset>` : ''}</div>${has.length ? `<div class="reel">${CHAR ? photo('highland') : ''}<div class="wxs"></div><div class="strip"></div></div><div class="pagehead"><button class="go" id="spin" style="width:100%">Pick my dram</button></div><div class="verdict" aria-live="polite"></div><div class="pagehead"><label class="chk"><input type="checkbox" id="oo"${openOnly ? ' checked' : ''}> Only bottles that are already awake</label></div>` : '<div class="pagehead"><a class="go" href="#add">Add a bottle</a></div>'}</div>`;
   if (!has.length) return; const reel = $('.reel'), strip = $('.strip'), v = $('.verdict');
   const pool = () => { const base = has.filter(b => !openOnly || b.opened), p = base.filter(WEATHER[wx].ok); return { base, p }; };
@@ -424,7 +490,7 @@ VIEWS.pick = () => {
   const sky = () => { const w = WEATHER[wx]; reel.style.setProperty('--sky', w.sky[0]); reel.style.setProperty('--low', w.sky[1]); $('.wxs').innerHTML = calm.matches ? '' : wx === 'dreich' ? Array.from({ length: 46 }, (_, i) => `<i class="drop" style="left:${i * 2.200}%;animation-delay:-${(i * .37 % .8).toFixed(2)}s"></i>`).join('') : wx === 'baltic' ? Array.from({ length: 34 }, (_, i) => `<i class="flake" style="left:${i * 3}%;animation-delay:-${(i * 1.37 % 5).toFixed(2)}s;scale:${.5 + i % 3 * .3}"></i>`).join('') : ''; };
   const fill = win => { const src = pool().p.length ? pool().p : has; strip.innerHTML = Array.from({ length: 30 }, (_, i) => `<div>${bottleSVG({ ...(win && i === 25 ? win : rnd(src)), boxed: false })}</div>`).join(''); };
   const at = i => -(i * 120 + 60); let busy = false; sky(); strip.style.transform = `translateX(${at(3)}px)`;
-  const idle = () => { if (busy) return; fill(); const n = pool().p.length; v.innerHTML = `<p>${plural(n, 'bottle')} in the running.</p>`; $('#spin').textContent = 'Pick my dram'; }; idle();
+  const idle = () => { if (busy) return; fill(); const n = pool().p.length; v.innerHTML = `<p>${plural(n, 'bottle')} in the running${kept && !openOnly ? `. ${kept === 1 ? 'One you are saving is' : `${kept} you are saving are`} left alone` : ''}.</p>`; $('#spin').textContent = 'Pick my dram'; }; idle();
   $$('[name=wx]').forEach(x => x.onchange = () => { wx = x.value; $('.picker .sub').textContent = WEATHER[wx].d; sky(); idle(); }); $('#oo').onchange = e => { openOnly = e.target.checked; idle(); };
   $('#spin').onclick = () => {
     if (busy) return; const { base, p } = pool(); if (!p.length) { v.innerHTML = `<h2>Nothing fits</h2><p>${base.length ? 'No bottle on the shelf suits that weather.' : 'Every bottle is still sleeping.'} ${openOnly ? 'Untick “already awake” to look at the sleeping ones too.' : 'Try other weather.'}</p>`; return; }
@@ -441,23 +507,26 @@ VIEWS.ledger = () => {
   const list = shelf(), done = all().filter(b => b.finished).sort((a, b) => b.finished - a.finished), c = counts(), t = tartan(c);
   const ages = list.filter(b => b.age), old = ages.slice().sort((a, b) => b.age - a.age)[0], strong = list.filter(b => b.abv).sort((a, b) => b.abv - a.abv)[0];
   const pours = all().flatMap(b => b.pours.map(p => ({ b, ...p }))).sort((a, b) => b.t - a.t);
-  const demoN = all().filter(b => b.id.startsWith('demo-')).length;
+  const pals = company(), want = wishes(), demoN = all().filter(b => b.id.startsWith('demo-')).length;
   const cell = {}; list.forEach(b => (cell[b.smoke + '-' + b.rich] ??= []).push(b)); const top = Math.max(1, ...Object.values(cell).map(a => a.length)), shade = n => n ? HEAT[Math.min(5, 1 + Math.floor((n - 1) / Math.max(1, top) * 5))] : HEAT[0];
   view.innerHTML = `<div class="page pad"><h1>The ledger</h1>${list.length ? `<dl class="nums"><div><dt>bottles, ${list.filter(b => b.opened).length} of them awake</dt><dd>${list.length}</dd></div><div><dt>years in the cask, all told</dt><dd>${ages.reduce((s, b) => s + b.age, 0)}</dd></div>${old ? `<div><dt>oldest: <a href="#b/${old.id}">${esc(nameOf(old))}</a></dt><dd>${old.age}</dd></div>` : ''}${strong ? `<div><dt>strongest: <a href="#b/${strong.id}">${esc(nameOf(strong))}</a></dt><dd>${strong.abv}%</dd></div>` : ''}</dl>
   ${worthPart(list)}
   <section class="sec"><h2>Your tartan</h2><p>Woven from your shelf. Each region has its own yarn, and the more bottles it has, the wider its stripe.</p><div class="cloth" style="${CHAR ? '' : 'image-rendering:pixelated;'}margin-top:14px"><div class="warp" style="background:url(${t.warp}) 0 0/${t.size}px 100%"></div><div class="weft" style="background:url(${t.url}) 0 0/${t.size}px"></div></div><ul class="yarns">${Object.keys(REGIONS).filter(r => c[r]).map(r => `<li><i style="background:${yarn(r)}"></i>${REGIONS[r].name} ${c[r]}</li>`).join('')}</ul></section>
   <section class="sec"><h2>What you lean toward</h2><p>Every bottle by smoke and body. Tap a square to see what is in it.</p><div class="fmap"><div class="ay"><span>No smoke</span><span>Bonfire</span></div>${[5, 4, 3, 2, 1, 0].map(s => [0, 1, 2, 3, 4, 5].map(r => { const n = cell[s + '-' + r]?.length || 0, bg = shade(n); return `<button data-k="${s}-${r}" aria-pressed="false" aria-label="Smoke ${s} of 5, body ${r} of 5: ${plural(n, 'bottle')}" style="background:${bg};color:${CHAR ? HEAT.indexOf(bg) > 3 ? '#1a120c' : '#fff' : HEAT.indexOf(bg) > 3 ? '#fff' : 'var(--ink)'}"${n ? '' : ' disabled'}>${n || ''}</button>`; }).join('')).join('')}<div></div><div class="ax" style="grid-column:2/5;justify-content:flex-start">Light</div><div class="ax" style="grid-column:5/8;justify-content:flex-end">Rich</div></div><div id="fk" aria-live="polite"></div></section>
   ` : '<p class="sub">Nothing to count yet. Add a bottle and this page fills itself in.</p>'}
-  ${pours.length ? `<section class="sec"><h2>Lately poured</h2><ul class="log">${pours.slice(0, 10).map(p => `<li><span>${p.b.gone ? esc(nameOf(p.b)) : `<a href="#b/${p.b.id}">${esc(nameOf(p.b))}</a>`}</span><span>${day(p.t)}</span></li>`).join('')}</ul></section>` : ''}
+  ${pours.length ? `<section class="sec"><h2>Lately poured</h2><ul class="log">${pours.slice(0, 10).map(p => `<li><span><a href="#b/${p.b.id}">${esc(nameOf(p.b))}</a>${withWhom(p)}</span><span>${day(p.t)}</span></li>`).join('')}</ul>${pals.length ? `<h3>Good company</h3><ul class="log">${pals.slice(0, 8).map(([n, k]) => `<li><span>${esc(n)}</span><span>${plural(k, 'dram')}</span></li>`).join('')}</ul>` : ''}</section>` : ''}
+  <section class="sec"><h2>Wish list</h2><p>${want.length ? `${plural(want.length, 'bottle')} to look out for: ${want.slice(0, 3).map(b => esc(nameOf(b)) + (b.max ? ` under ${money(b.max)}` : '')).join(', ')}${want.length > 3 ? ' and more' : ''}.` : 'Bottles you would like to own, each with the most you would pay.'}</p><p style="margin-top:14px"><a class="alt" href="#wishes">Open the wish list</a></p></section>
   <section class="sec heaven"><h2>The angels' share</h2><p>${done.length ? `${plural(done.length, 'bottle')} finished and fondly remembered.` : 'Bottles you finish come here, with wings.'}</p>${done.length ? `<ul>${done.map(b => `<li><a href="#b/${b.id}"><svg class="btl" viewBox="-66 -14 232 274" style="width:104px" aria-hidden="true">${wings()}${bottleArt(b)}</svg>${esc(nameOf(b))}</a></li>`).join('')}</ul>` : ''}</section>
-  <section class="sec"><h2>Move and back up</h2><p>This shelf is kept on this device only. Send a copy to your other devices, and save a backup now and then.${S.saved ? ` Last backup: ${day(S.saved)}.` : ''}</p><div class="row-btns" style="margin-top:14px"><button class="go" id="send">Send to another device</button><button class="alt" id="save">Save a backup</button><button class="alt" id="load">Load a copy</button></div></section>
-  <section class="sec"><h2>Settings</h2><fieldset class="wx looks"><legend>Look</legend>${[['poster', 'Railway poster'], ['char', 'Peat and char']].map(([k, n]) => `<label><input type="radio" name="look" value="${k}"${S.look === k ? ' checked' : ''}><span>${n}</span></label>`).join('')}</fieldset><label class="chk"><input type="checkbox" id="snd"${S.sound ? ' checked' : ''}> Sounds</label><label class="chk"><input type="checkbox" id="mv"${S.still ? '' : ' checked'}> Scenery that moves by itself</label><label class="chk"><input type="checkbox" id="tg"${S.tagged ? ' checked' : ''}> Price tags on the shelf</label>${demoN ? `<p style="margin-top:12px"><button class="alt" id="undemo">Clear the ${demoN} examples</button></p>` : ''}<p style="margin-top:18px"><a href="../">All of Mario's apps</a></p>${CHAR ? '<p class="credit">The landscapes are Photochrom prints from about 1890 to 1900, in the Library of Congress. Several stand in for a region nearby.</p>' : ''}</section></div>`;
+  <section class="sec"><h2>Your devices</h2><p id="syncsay" role="status">${syncSay()}</p><p style="margin-top:14px"><a class="${G.token && (!G.woe || passing(G.woe)) ? 'alt' : 'go'}" href="#sync">${!G.token ? 'Connect to GitHub' : G.woe && !passing(G.woe) ? 'Mend it' : 'Syncing settings'}</a></p></section>
+  <section class="sec"><h2>Copies</h2><p>A backup file holds everything but the photos. ${G.token ? 'GitHub keeps every earlier version too.' : 'Save one now and then.'}${S.saved ? ` Last backup: ${day(S.saved)}.` : ''}</p><div class="row-btns" style="margin-top:14px"><button class="alt" id="save">Save a backup</button><button class="alt" id="send">Send as a link</button><button class="alt" id="load">Load a copy</button></div></section>
+  <section class="sec"><h2>Settings</h2><fieldset class="wx looks"><legend>Look</legend>${[['poster', 'Railway poster'], ['char', 'Peat and char']].map(([k, n]) => `<label><input type="radio" name="look" value="${k}"${S.look === k ? ' checked' : ''}><span>${n}</span></label>`).join('')}</fieldset><label class="chk"><input type="checkbox" id="snd"${S.sound ? ' checked' : ''}> Sounds</label><label class="chk"><input type="checkbox" id="mv"${S.still ? '' : ' checked'}> Scenery that moves by itself</label>${!calm.matches && (gate || felt) ? `<label class="chk"><input type="checkbox" id="tl"${S.sway ?? felt ? ' checked' : ''}> Whisky slops when I tilt the device</label>` : ''}<label class="chk"><input type="checkbox" id="tg"${S.tagged ? ' checked' : ''}> Price tags on the shelf</label>${demoN ? `<p style="margin-top:12px"><button class="alt" id="undemo">Clear the ${demoN} examples</button></p>` : ''}<p style="margin-top:18px"><a href="../">All of Mario's apps</a></p>${CHAR ? '<p class="credit">The landscapes are Photochrom prints from about 1890 to 1900, in the Library of Congress. Several stand in for a region nearby.</p>' : ''}</section></div>`;
   $$('.nums').forEach(n => entrance(n, () => $$('dd', n).forEach(countUp)));
   $$('.bars').forEach(x => entrance(x));
   $$('.fmap button').forEach(x => x.onclick = () => { $$('.fmap button').forEach(y => y.setAttribute('aria-pressed', y === x)); $('#fk').innerHTML = `<ul class="log" style="margin-top:12px">${cell[x.dataset.k].map(b => `<li><a href="#b/${b.id}">${esc(nameOf(b))}</a><span>${REGIONS[b.region].name}</span></li>`).join('')}</ul>`; });
   $$('[name=look]').forEach(x => x.onchange = () => { const v = x.value; switchLook(v); setTimeout(() => $(`[name=look][value=${v}]`)?.focus({ preventScroll: true }), 60); });
   $('#snd').onchange = e => { S.sound = e.target.checked; keep(); play('clink'); };
   $('#mv').onchange = e => { S.still = !e.target.checked; keep(); setLook(); };
+  if ($('#tl')) $('#tl').onchange = e => { S.sway = e.target.checked; keep(); if (!S.sway) { slant = 0; return; } askTilt().then(r => { if (r === 'granted') { toast('Tilt away.'); return; } S.sway = e.target.checked = false; keep(); toast('Your device said no. You can allow motion in its browser settings.'); }); };
   $('#tg').onchange = e => { S.tagged = e.target.checked; keep(); toast(S.tagged ? 'Every bottle on the shelf has its price tag.' : 'The price tags are off.'); };
   if ($('#undemo')) $('#undemo').onclick = () => { S.bottles = S.bottles.filter(b => !b.id.startsWith('demo-')); keep(); draw(); toast('Examples cleared.'); };
   $('#save').onclick = () => { const u = URL.createObjectURL(new Blob([JSON.stringify(record(), null, 1)], { type: 'application/json' })), l = document.createElement('a'); l.href = u; l.download = `wee-dram-${new Date().toISOString().slice(0, 10)}.json`; l.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); S.saved = Date.now(); keep(); toast('Backup saved to your downloads.'); };
@@ -491,7 +560,7 @@ VIEWS.prices = k0 => {
 };
 
 /* ---------- copies: a link, a file or a short "load=" code ---------- */
-const record = () => ({ app: 'wee-dram', v: 1, bottles: S.bottles.filter(b => !b.id.startsWith('demo-')) });
+const record = () => ({ app: 'wee-dram', v: 1, bottles: S.bottles.filter(b => !b.id.startsWith('demo-')), nights: S.nights });
 const b64 = u => { let s = ''; for (const c of u) s += String.fromCharCode(c); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 async function pack(o) { const s = new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('deflate-raw')); return b64(new Uint8Array(await new Response(s).arrayBuffer())); }
 async function unpack(t) { const u = Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)); return JSON.parse(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()); }
@@ -509,19 +578,20 @@ function fromCode(code) {
   }
   return out;
 }
-// Mario's bottles, built in until the devices can sync, so every device starts with the full shelf (same code as load=).
+// Mario's bottles, the start of the shelf on a device that is not connected to GitHub (same code as load=). The first device to connect puts them in GitHub, and from then on the copy there counts (sync.js).
 // A bottle he has changed, finished or removed is left as he left it; one he has not touched follows this list. Empty the string to turn it off.
 const HOUSE = '00Y01y02Y03y04z05y06y07V08y09y0ay0ai0bY0cy0dy0eb0fy0gy0hZ0is0jZ0kZ0lF0mi0nf0oz0pz0qg0ry0sd0tr0ut0vn0vo0vn0wu0xc0yz0zk10o11z12r13z14z15i16z17z18z19Z1a01bq1ci1dg1ej1fj1gj1hs1iR1js1kq1lv1mz1nu1ou1pr1ql1ry1sr1tz1uj1vf1wz1xd1yq1zz20721u22m23h24g25r26v27o28i29m';
 function stock() {
-  if (!HOUSE) return; const have = new Map(S.bottles.map(b => [b.id, b]));
+  if (!HOUSE || G.token) return; const have = new Map(S.bottles.map(b => [b.id, b]));
   for (const h of fromCode(HOUSE)) { const b = have.get(h.id); if (!b) S.bottles.push(h); else if (b.t <= 1) Object.assign(b, h); }
   S.bottles = S.bottles.filter(b => !b.id.startsWith('demo-'));
 }
 async function takeIn(text) {
-  let list; try { if (/^load=/.test(text)) list = fromCode(text.slice(5)); else { const j = /^shelf=/.test(text) ? await unpack(text.slice(6)) : JSON.parse(text); if (!Array.isArray(j.bottles)) throw 0; list = j.bottles.map(clean); } } catch { ask(`<h2>That copy could not be read</h2><p>It may have been cut short on the way. Send it again, or use a backup file.</p><div class="row-btns"><button class="go" data-x>OK</button></div>`); return; }
-  const mine = new Map(S.bottles.map(b => [b.id, b])), fresh = list.filter(b => !mine.has(b.id)), newer = list.filter(b => mine.has(b.id) && b.t > mine.get(b.id).t), add = fresh.filter(b => !b.gone).length;
-  if (!add && !newer.length) { toast('Nothing new in that copy. This device is up to date.'); return; }
-  ask(`<h2>${add ? `Put ${plural(add, 'bottle')} on the shelf?` : `Update ${plural(newer.length, 'bottle')}?`}</h2><p>${[add && newer.length ? `${plural(newer.length, 'bottle')} you already have will be updated.` : '', all().some(b => !b.id.startsWith('demo-')) ? 'Everything else on this device stays as it is.' : ''].filter(Boolean).join(' ')}</p><div class="row-btns"><button class="go" id="yes">${add ? 'Put them up' : 'Update'}</button><button class="alt" data-x>Not now</button></div>`, d => $('#yes', d).onclick = () => { d.close(); S.bottles = S.bottles.filter(b => !newer.some(n => n.id === b.id) && !b.id.startsWith('demo-')).concat(newer, fresh); if (keep()) toast('Done. Slàinte.'); play('clink'); filter = { q: '', s: 'all' }; draw(); });
+  let list, nights = []; try { if (/^load=/.test(text)) list = fromCode(text.slice(5)); else { const j = /^shelf=/.test(text) ? await unpack(text.slice(6)) : JSON.parse(text); if (!Array.isArray(j.bottles)) throw 0; list = j.bottles.map(clean); nights = j.nights; } } catch { ask(`<h2>That copy could not be read</h2><p>It may have been cut short on the way. Send it again, or use a backup file.</p><div class="row-btns"><button class="go" data-x>OK</button></div>`); return; }
+  const old = Array.isArray(nights) && merge(S.nights, nights, cleanNight).size; if (old) keep();
+  const mine = new Map(S.bottles.map(b => [b.id, b])), fresh = list.filter(b => !mine.has(b.id)), newer = list.filter(b => mine.has(b.id) && b.t > mine.get(b.id).t), add = fresh.filter(b => !b.gone && !b.wish).length, hope = fresh.filter(b => !b.gone && b.wish).length;
+  if (!add && !newer.length && !hope) { toast(old ? 'The tasting nights in that copy are here now.' : 'Nothing new in that copy. This device is up to date.'); return; }
+  ask(`<h2>${add ? `Put ${plural(add, 'bottle')} on the shelf?` : newer.length ? `Update ${plural(newer.length, 'bottle')}?` : `Add ${plural(hope, 'bottle')} to the wish list?`}</h2><p>${[hope && (add || newer.length) ? `${plural(hope, 'bottle')} for the wish list ${hope === 1 ? 'comes' : 'come'} along.` : '', add && newer.length ? `${plural(newer.length, 'bottle')} you already have will be updated.` : '', all().some(b => !b.id.startsWith('demo-')) ? 'Everything else on this device stays as it is.' : ''].filter(Boolean).join(' ')}</p><div class="row-btns"><button class="go" id="yes">${add ? 'Put them up' : newer.length ? 'Update' : 'Add'}</button><button class="alt" data-x>Not now</button></div>`, d => $('#yes', d).onclick = () => { d.close(); S.bottles = S.bottles.filter(b => !newer.some(n => n.id === b.id) && !b.id.startsWith('demo-')).concat(newer, fresh); if (keep()) toast('Done. Slàinte.'); play('clink'); filter = { q: '', s: 'all' }; draw(); });
 }
 
 /* A page left open, or on the Home Screen, never fetches a new version by itself. Each time it comes back into view,
@@ -542,3 +612,4 @@ stock();
 setLook();
 navigator.storage?.persist?.().catch(() => {});
 go();
+sync(); tellNav();

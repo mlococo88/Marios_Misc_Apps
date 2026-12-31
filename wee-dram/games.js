@@ -1,4 +1,4 @@
-// Wee Dram: the back room, where the games are. app.js calls VIEWS.play; the only thing kept is the best score of each game (S.best).
+// Wee Dram: the back room, where the games are. app.js calls VIEWS.play; kept are the best score of each game (S.best) and the tasting nights (S.nights).
 'use strict';
 const pickOne = a => a[Math.floor(Math.random() * a.length)], shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // one of each bottle: three of the same are one answer, and an open one stands for the others
@@ -184,13 +184,65 @@ function school() {
   show();
 }
 
+/* ---------- tasting night: a few bottles, everybody scores ----------
+   { id, at, blind, step: pour | taste | over, lot [{id, name}], who [names], marks {'glass-person': 0 to 10}, t = last change, gone } */
+const cleanNight = n => ({ id: str(n.id, 40).replace(/[^\w-]/g, '') || uid(), at: num(n.at, 0, 9e15, 0), blind: !!n.blind, step: ['pour', 'taste', 'over'].includes(n.step) ? n.step : 'taste', lot: (Array.isArray(n.lot) ? n.lot : []).slice(0, 6).map(x => ({ id: str(x?.id, 40), name: str(x?.name, 140) })), who: (Array.isArray(n.who) ? n.who : []).slice(0, 8).map(x => str(x, 24)), marks: Object.fromEntries(Object.entries(n.marks || {}).filter(([k, v]) => /^\d-\d$/.test(k) && isFinite(v)).map(([k, v]) => [k, num(v, 0, 10, 0)])), t: num(n.t, 0, 9e15, 0), gone: !!n.gone });
+const nights = () => S.nights.filter(n => !n.gone).sort((a, b) => b.at - a.at), touchNight = n => { n.t = Math.max(Date.now(), n.t + 1 || 0); if (!S.nights.includes(n)) S.nights.push(n); keep(); };
+const glassOf = i => `Glass ${'ABCDEF'[i]}`, mark = v => Number.isInteger(v) ? String(v) : v.toFixed(1);
+function standing(n) { // best first; a glass nobody scored comes last
+  return n.lot.map((x, i) => { const l = n.who.map((w, j) => n.marks[`${i}-${j}`]).filter(v => v != null); return { ...x, i, n: l.length, avg: l.length ? l.reduce((a, b) => a + b, 0) / l.length : null }; }).sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1));
+}
+const winners = n => { const s = standing(n); return s.filter(x => x.avg != null && x.avg === s[0].avg); };
+const pictured = x => { const b = get(x.id); return b ? mini(b) : bagSVG(); };
+const toScore = n => { const k = n.lot.filter((_, i) => !n.who.some((w, j) => n.marks[`${i}-${j}`] != null)).length; return k ? `${k === 1 ? 'One glass' : `${k} glasses`} without a score so far.` : 'Every glass has a score.'; };
+let nightAt = 0; // which glass is being scored
+function night(id) {
+  const n = id && nights().find(x => x.id === id); if (!n) return setTable(); if (n.step === 'over') return verdictOf(n); if (n.step === 'pour') return pourSheet(n);
+  const g = nightAt = Math.min(nightAt, n.lot.length - 1), x = n.lot[g], called = n.blind ? glassOf(g) : esc(x.name);
+  view.innerHTML = `<div class="picker game">${top_('Tasting night')}${onLedge(inBag(n.blind ? bagSVG() : pictured(x)))}
+    <form class="asking"><fieldset class="wx tabs"><legend>Which glass?</legend>${n.lot.map((y, i) => `<label><input type="radio" name="g" value="${i}"${i === g ? ' checked' : ''}><span>${n.blind ? glassOf(i) : esc(get(y.id)?.maker || y.name)}</span></label>`).join('')}</fieldset>
+    <h2 id="gl8">${called}</h2><p>Out of ten. Move the slider to give a score.</p><ul class="marks">${n.who.map((w, j) => { const v = n.marks[`${g}-${j}`]; return `<li><label for="k${j}">${esc(w)}</label><output for="k${j}">${v == null ? 'Not yet' : mark(v)}</output><input type="range" id="k${j}" min="0" max="10" step="0.5" value="${v ?? 5}" data-j="${j}"${v == null ? ' class="unset"' : ''}></li>`; }).join('')}</ul>
+    <div class="row-btns">${g < n.lot.length - 1 ? '<button class="go" id="nextg">Next glass</button>' : ''}<button type="button" class="${g < n.lot.length - 1 ? 'alt' : 'go'}" id="tell">Who won?</button></div><p class="hint" id="lft">${toScore(n)}</p></form></div>`;
+  const f = $('form'); f.onsubmit = e => { e.preventDefault(); nightAt++; night(id); $('#gl8').tabIndex = -1; $('#gl8').focus({ preventScroll: true }); };
+  $$('[name=g]').forEach(r => r.onchange = () => { nightAt = +r.value; night(id); $('[name=g]:checked').focus({ preventScroll: true }); });
+  $$('.marks input').forEach(r => { const set = () => { r.classList.remove('unset'); r.previousElementSibling.textContent = mark(+r.value); r.setAttribute('aria-valuetext', `${mark(+r.value)} out of 10`); }; if (r.classList.contains('unset')) r.setAttribute('aria-valuetext', 'Not scored yet'); r.oninput = set; r.onclick = r.onchange = () => { set(); if (n.marks[`${g}-${r.dataset.j}`] === +r.value) return; n.marks[`${g}-${r.dataset.j}`] = +r.value; touchNight(n); $('#lft').textContent = toScore(n); }; });
+  $('#tell').onclick = () => { if (!Object.keys(n.marks).length) { toast('Nobody has scored anything yet.'); return; } const holes = n.lot.length * n.who.length - Object.keys(n.marks).length, end = () => { n.step = 'over'; for (const y of n.lot) { const b = get(y.id); if (b && !b.finished) { b.pours.push({ t: Date.now(), ...(n.who.length > 1 ? { w: n.who.join(', ') } : {}) }); touch(b); } } touchNight(n); location.hash === `#play/night/${n.id}` ? night(n.id) : 0; scrollTo(0, 0); cheer(); $('h1', view).tabIndex = -1; $('h1', view).focus({ preventScroll: true }); };
+    holes ? ask(`<h2>Show the result?</h2><p>${holes === 1 ? 'One score is' : `${holes} scores are`} still missing. After this the scores are fixed.</p><div class="row-btns"><button class="go" id="yes">Show it</button><button class="alt" data-x>Keep scoring</button></div>`, d => $('#yes', d).onclick = () => { d.close(); end(); }) : end(); };
+}
+function setTable() {
+  const lot = shelf().filter(b => b.opened).sort(byName), past = nights(), going = past.find(n => n.step !== 'over'), done = past.filter(n => n.step === 'over'), pals = company().map(([n]) => n);
+  if (lot.length < 2 && !past.length) return tooFew('Tasting night', 'This needs two bottles that are awake.');
+  view.innerHTML = `<div class="picker game">${top_('Tasting night', 'Two to six bottles, up to eight people, one winner.')}
+    ${going ? `<div class="asking"><p>There is one under way, with ${esc(going.who.join(', '))}.</p><div class="row-btns"><a class="go" href="#play/night/${going.id}">Carry on</a></div></div>` : ''}
+    ${lot.length < 2 ? '' : `<form class="asking" novalidate><label class="t" for="who">Who is at the table?</label><input id="who" autocomplete="off" maxlength="200" placeholder="Ann, Dave, Mario" aria-describedby="ne"><fieldset class="pick6"><legend>Which bottles? <span id="cnt">None yet</span></legend><div class="lot">${lot.map(b => `<label><input type="checkbox" value="${b.id}">${mini(b)}<span>${esc(nameOf(b))}</span></label>`).join('')}</div></fieldset><label class="chk"><input type="checkbox" id="bl"> Hide the names until the end</label><p class="err" id="ne" role="alert"></p><div class="row-btns"><button class="go">Set the table</button></div></form>`}
+    ${done.length ? `<div class="left"><h2>Earlier nights</h2><ul class="log">${done.map(n => `<li><span><a href="#play/night/${n.id}">${day(n.at)}</a>, with ${esc(n.who.join(', '))}</span><span>${esc(winners(n).map(x => x.name).join(' and '))}</span></li>`).join('')}</ul></div>` : ''}</div>`;
+  const f = $('form'); if (!f) return; if (pals.length) $('#who').placeholder = pals.slice(0, 3).join(', ');
+  const on = () => $$('.pick6 input:checked').map(x => x.value), count = () => { const k = on().length; $('#cnt').textContent = k ? `${k} of 6` : 'None yet'; $$('.pick6 input').forEach(x => x.disabled = k >= 6 && !x.checked); }; $('.pick6').onchange = count;
+  f.onsubmit = e => { e.preventDefault(); const who = [...new Set(names($('#who').value))].slice(0, 8).map(x => x.slice(0, 24)), ids = on(), no = (m, el) => { $('#ne').textContent = m; el.focus(); };
+    if (!who.length) return no('Write down who is there, with commas between the names.', $('#who')); if (ids.length < 2) return no('Choose at least two bottles.', $('.pick6 input'));
+    const blind = $('#bl').checked, pickd = ids.map(i => get(i)).filter(Boolean).map(b => ({ id: b.id, name: nameOf(b) })), n = cleanNight({ id: uid(), at: Date.now(), blind, step: blind ? 'pour' : 'taste', lot: blind ? shuffle(pickd) : pickd, who }); touchNight(n); nightAt = 0; location.hash = '#play/night/' + n.id; };
+}
+function pourSheet(n) {
+  view.innerHTML = `<div class="picker game">${top_('Pour in secret')}<div class="asking"><p>One person pours and keeps it to themselves. Mark the glasses with these letters:</p><ul class="log pours">${n.lot.map((x, i) => `<li><b>${glassOf(i)}</b><span>${esc(x.name)}</span></li>`).join('')}</ul><div class="row-btns"><button class="go" id="hid">All poured, hide the names</button></div></div></div>`;
+  $('#hid').onclick = () => { n.step = 'taste'; touchNight(n); night(n.id); scrollTo(0, 0); $('h1', view).tabIndex = -1; $('h1', view).focus({ preventScroll: true }); };
+}
+function verdictOf(n) {
+  const s = standing(n), w = winners(n), fav = n.who.map((p, j) => { const l = n.lot.map((x, i) => ({ x, v: n.marks[`${i}-${j}`] })).filter(y => y.v != null), top = Math.max(...l.map(y => y.v)); return l.length ? { p, f: l.filter(y => y.v === top).map(y => y.x.name), top } : null; }).filter(Boolean);
+  view.innerHTML = `<div class="picker game">${top_(w.length > 1 ? 'A tie' : 'The winner', `${day(n.at)}, with ${esc(n.who.join(', '))}`)}${onLedge(w.slice(0, 3).map((x, i, a) => inBag(pictured(x), -42 + (i - (a.length - 1) / 2) * 104)).join(''))}
+    <div class="asking"><h2>${esc(w.map(x => x.name).join(' and '))}</h2><ol class="rank">${s.map(x => `<li><span>${get(x.id) ? `<a href="#b/${x.id}">${esc(x.name)}</a>` : esc(x.name)}${n.blind ? `<small>${glassOf(x.i)}</small>` : ''}</span><b>${x.avg == null ? 'No score' : mark(Math.round(x.avg * 10) / 10)}</b><i style="width:${(x.avg ?? 0) * 10}%"></i></li>`).join('')}</ol>
+    ${n.who.length > 1 ? `<h2>Who liked what</h2><ul class="log">${fav.map(y => `<li><span>${esc(y.p)}</span><span>${esc(y.f.join(' and '))}, ${mark(y.top)}</span></li>`).join('')}</ul>` : ''}<div class="row-btns"><a class="go" href="#play/night">Set another table</a><button class="plain" id="nrm">Remove this night</button></div></div></div>`;
+  $('#nrm').onclick = () => ask('<h2>Remove this night?</h2><p>The scores go. The drams stay in the history of each bottle.</p><div class="row-btns"><button class="go" id="yes">Remove it</button><button class="alt" data-x>Keep it</button></div>', d => $('#yes', d).onclick = () => { d.close(); n.gone = true; touchNight(n); location.hash = '#play/night'; });
+}
+
 /* ---------- the room itself ---------- */
 const tooFew = (h, why) => { view.innerHTML = `<div class="picker game">${top_(h, why)}<div class="steps"><a class="go" href="#add">Add a bottle</a></div></div>`; };
 const GAMES = { mystery: () => mystery('mystery'), blind: () => mystery('blind'), mind: mindReader, price: dearer, pairs, school };
 function playRoom(a) {
-  if (GAMES[a]) return GAMES[a]();
+  if (GAMES[a]) return GAMES[a](); if (a.startsWith('night')) return night(a.slice(6));
   const list = oneOfEach(shelf()), two = shuffle(list).slice(0, 2), t = tartan(counts()), card = (r, x) => `<g transform="translate(${x} 34) rotate(${r})"><rect x="-19" y="-28" width="38" height="56" rx="5" fill="#fbfaf4"/><rect x="-15" y="-24" width="30" height="48" rx="3" fill="${x < 40 ? '#c93a2b' : '#2e6fb0'}"/><path d="M-15-8h30M-15 8h30M-5-24v48M6-24v48" stroke="#f6bd27" stroke-width="2.500"/></g>`;
-  const rows = [['pick', '#pick', 'Pick for me', 'Tell it the weather and it chooses tonight’s dram.', `<svg viewBox="-32 -4 64 100">${`<path d="${DRAM.in}" fill="${WHISKY[2]}" opacity=".0"/><clipPath id="gin"><path d="${DRAM.in}"/></clipPath><path clip-path="url(#gin)" d="M-40 40H40V90H-40z" fill="${WHISKY[2]}"/><path d="${DRAM.path}" fill="none" stroke="#dbe7e8" stroke-width="2.500"/>`}</svg>`],
+  const last = nights().find(n => n.step === 'over'), glass = (x, c) => `<g transform="translate(${x} 0)"><clipPath id="n${x}"><path d="${DRAM.in}"/></clipPath><path clip-path="url(#n${x})" d="M-40 40H40V90H-40z" fill="${c}"/><path d="${DRAM.path}" fill="none" stroke="#dbe7e8" stroke-width="3"/></g>`;
+  const rows = [['night', '#play/night', 'Tasting night', `Everybody scores a few bottles. ${last ? `Last winner: ${esc(winners(last).map(x => x.name).join(' and '))}.` : 'One of them wins.'}`, `<svg viewBox="-64 -4 128 100">${glass(-34, WHISKY[1])}${glass(34, WHISKY[3])}</svg>`],
+    ['pick', '#pick', 'Pick for me', 'Tell it the weather and it chooses tonight’s dram.', `<svg viewBox="-32 -4 64 100">${`<path d="${DRAM.in}" fill="${WHISKY[2]}" opacity=".0"/><clipPath id="gin"><path d="${DRAM.in}"/></clipPath><path clip-path="url(#gin)" d="M-40 40H40V90H-40z" fill="${WHISKY[2]}"/><path d="${DRAM.path}" fill="none" stroke="#dbe7e8" stroke-width="2.500"/>`}</svg>`],
     ['mind', '#play/mind', 'Mind reader', 'Think of a bottle. A Highland cow works out which.', cowSVG()],
     ['price', '#play/price', 'Dearer or cheaper', 'Two bottles, one price. How long can you keep it up?', two[1] ? `<svg viewBox="0 0 100 100"><path d="M12 50L44 18H88V82H44z" fill="#fbfaf4"/><circle cx="36" cy="50" r="6" fill="#17313b"/><text x="67" y="65" font-size="42" text-anchor="middle" class="lt" fill="#17313b">$</text></svg>` : ''],
     ['pairs', '#play/pairs', 'Pairs', 'Turn the cards and find your bottles two by two.', `<svg viewBox="0 0 80 68">${card(-9, 27)}${card(8, 53)}</svg>`],

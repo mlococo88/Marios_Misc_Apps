@@ -6,7 +6,7 @@ const WOOL = { islay: '#3f7f7d', speyside: '#cf9a3a', highland: '#8b5a93', islan
 const yarn = r => CHAR ? WOOL[r] : REGIONS[r].yarn;
 
 // Library of Congress, Photochrom Prints Collection, about 1890 to 1900; no known restrictions on publication
-const photo = r => `<div class="scene" aria-hidden="true"><img class="ph" src="scenes/${r}.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()"><i class="smk"></i><i class="smk two"></i><i class="veil"></i></div>`;
+const photo = r => `<div class="scene" aria-hidden="true"><img class="ph" src="scenes/${r}.webp" alt="" loading="lazy" decoding="async"><i class="smk"></i><i class="smk two"></i><i class="veil"></i></div>`;
 const charPanel = (r, bs) => `;--smk:${(bs.reduce((s, b) => s + b.smoke, 0) / bs.length / 5).toFixed(2)};--strip:url(${cloth({ [r]: 1 }).url});--stripsize:${cloth({ [r]: 1 }).size}px`;
 
 /* ---------- light on glass, paper and metal ---------- */
@@ -26,7 +26,7 @@ const GLASS_REAL = { clear: ['#d5dfdb', .16], green: ['#1b5b33', .86], olive: ['
 
 function charBottle(b, opt = {}) {
   const L = lookOf(b), s = SHAPES[L.shape], see = GLASS[L.glass].see, [gc, ga] = GLASS_REAL[L.glass], f = fillOf(b), y = levelY(L.shape, f), col = WHISKY[b.color] || WHISKY[2], [y1, y2, hw] = s.label, m = s.top, w = s.cap;
-  const wet = opt.lq ? `<path class="lq" fill="${col}"/>` : f > 0 ? `<g><rect x="-60" y="${y.toFixed(1)}" width="220" height="300" fill="${col}"/><rect x="-60" y="${y.toFixed(1)}" width="220" height="300" fill="url(#k-glow)"/><rect x="-60" y="${(y - .6).toFixed(1)}" width="220" height="2" fill="#ffe9bd" opacity=".75"/></g>` : '';
+  const wet = opt.lq ? `<path class="lq" fill="${col}"/>` : f > 0 ? `<g${f < 1 ? ` class="liq" data-y="${y.toFixed(1)}"` : ''}><rect x="-60" y="${y.toFixed(1)}" width="220" height="300" fill="${col}"/><rect x="-60" y="${y.toFixed(1)}" width="220" height="300" fill="url(#k-glow)"/><rect x="-60" y="${(y - .6).toFixed(1)}" width="220" height="2" fill="#ffe9bd" opacity=".75"/></g>` : '';
   const edge = (a, d) => `M${50 - hw - 1} ${y1 + a}Q50 ${y1 + a + 5} ${50 + hw + 1} ${y1 + a}V${y2 - a}Q50 ${y2 - a + 5} ${50 - hw - 1} ${y2 - a}Z`;
   const label = `${bareLabel(L) ? '' : `<path d="${edge(0)}" fill="${L.bg}"/><path d="${edge(0)}" fill="#4a2c10" opacity=".16"/><path d="${edge(3.5)}" fill="none" stroke="${L.ink}" stroke-width=".8" opacity=".6"/>`}${labelText(b, L)}${bareLabel(L) ? '' : `<path d="${edge(0)}" fill="url(#k-paper)"/>`}`;
   const cap = capArt(b, L).replace('</g>', L.shape === 'crock' ? '</g>' : !b.opened ? `<path d="M${50 - w - 1.6} ${m - 14}q0-3 3-3h${w * 2 - 2.8}q3 0 3 3V${m + 20}h-${w * 2 + 3.2}z" fill="url(#k-cap)"/></g>` : `<rect x="${50 - w - 3}" y="${m - 16}" width="${w * 2 + 6}" height="15" rx="2.5" fill="url(#k-cap)"/><rect x="${50 - w + 1.5}" y="${m - 3}" width="${w * 2 - 3}" height="15" fill="url(#k-cap)" opacity=".7"/></g>`);

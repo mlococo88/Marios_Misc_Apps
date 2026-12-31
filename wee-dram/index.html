@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wee Dram</title>
+<!-- The page may only talk to this site and to GitHub, and only run its own scripts. If the short script below changes, its sha256 here must change with it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O23UMN0tVkHD4qlvmuqngydabLXK/eThzTb9xBSPBIs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'">
 <meta name="description" content="Mario's whisky shelf: what is on it, what to pour tonight, and a few games.">
 <meta name="theme-color" content="#17313b">
 <meta name="apple-mobile-web-app-title" content="Wee Dram">
@@ -11,9 +13,9 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="../fonts/hammersmith-one-latin.woff2" as="font" type="font/woff2" crossorigin>
-<!-- Raise v in all eight lines with each change, or phones keep running the old files. -->
-<link rel="stylesheet" href="style.css?v=6">
-<link rel="stylesheet" href="char.css?v=6">
+<!-- Raise v in all nine lines with each change, or phones keep running the old files. -->
+<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="char.css?v=7">
 <script>try{if(JSON.parse(localStorage.getItem("wee-dram-v1")).look==="char")document.documentElement.dataset.look="char"}catch(e){}</script>
 </head>
 <body>
@@ -28,11 +30,12 @@
 </nav>
 <div id="toast" role="status" aria-live="polite"></div>
 <dialog id="dlg"></dialog>
-<script src="data.js?v=6"></script>
-<script src="map-shape.js?v=6"></script>
-<script src="art.js?v=6"></script>
-<script src="char.js?v=6"></script>
-<script src="games.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="data.js?v=7"></script>
+<script src="map-shape.js?v=7"></script>
+<script src="art.js?v=7"></script>
+<script src="char.js?v=7"></script>
+<script src="games.js?v=7"></script>
+<script src="sync.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
