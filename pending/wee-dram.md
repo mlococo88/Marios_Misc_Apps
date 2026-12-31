@@ -4,9 +4,10 @@ Open items, decisions and notes from other chats for `wee-dram/`. See the [READM
 
 ## Next
 
-- **Connect his devices.** Syncing is built (`sync.js`) and needs a private repository `mlococo88/wee-dram-shelf` with nothing in it, and a fine-grained token for that repository alone (Contents: read and write), pasted once on each device: Ledger, "Connect to GitHub". The first device puts all its bottles there. Tested against a stand-in for GitHub only, never yet from a browser against the real one.
-- **A new video of the shelf is coming.** The one the 85 bottles were read from was over a year old (Mario, 2026-12-31). When it comes, compare it with `shelf.json` in `wee-dram-shelf`, not with `HOUSE`: by then he may have changed things. Mark what is finished, add what is new, and keep the ids, notes and prices.
+- **Connect his devices.** The shelf is `wee-dram/shelf.json` in his private repository `mlococo88/Temp_App_ouputs` (put there 2026-12-31 with the 85 bottles). Each device needs a fine-grained token for that repository (Contents: read and write), pasted once: Ledger, "Connect to GitHub". A token another of his apps already uses for that repository works too. Tested against a stand-in for GitHub; the file was read back from the real one, but never yet from a browser.
+- **A new video of the shelf is coming.** The one the 85 bottles were read from was over a year old (Mario, 2026-12-31). When it comes, compare it with `wee-dram/shelf.json` in `Temp_App_ouputs`, not with `HOUSE`: by then he may have changed things. Mark what is finished, add what is new, and keep the ids, notes and prices.
 - `HOUSE` in `app.js` stays as the start of the shelf on a device that is not connected. A connected device ignores it.
+- **Try on real devices:** knocking two phones together, shaking, and tilting. The strengths (`jolted()` in `effects.js`) were chosen without a phone at hand.
 - Do not put a token in this repository: it is public.
 
 ## Decisions
@@ -19,8 +20,11 @@ Open items, decisions and notes from other chats for `wee-dram/`. See the [READM
 
 - **No levels (Mario, 2026-12-31).** A bottle is Sleeping (unopened), Awake (open) or With the angels (finished). Do not bring back amounts, ounces or "nearly gone".
 - **Phones and tablets get fewer moving parts** (`TOUCH` in `app.js`, `any-pointer:coarse` in the two style files). They run out of picture memory otherwise, and bottles and landscapes go missing (Mario's video, 2026-12-31). No `position:sticky` regions, `will-change` or endless animations on the shelf there. Before adding something that moves, test it in Chrome started with `--force-gpu-mem-available-mb=48`, and time it in WebKit.
-- **His shelf lives in a private repository of its own**, not in this public one: it holds notes, prices, photos and friends' names, and the token then cannot touch the website. The token is kept in each browser under `wee-dram-github` and never goes into the record, a backup or a link.
+- **His shelf lives in the folder `wee-dram/` of his private repository `Temp_App_ouputs`** (Mario, 2026-12-31: "just add it to one of my other repos"), not in this public one: it holds notes, prices, photos and friends' names. Never read, change or list anything else there. The token opens that whole repository; a repository only for the shelf would be tighter, and only `HOME` in `sync.js` would change. The token is kept in each browser under `wee-dram-github` and never goes into the record, a backup or a link.
 - **The whisky slops by an attribute inside the drawing** (`tip()` in `app.js`), never by a CSS transform or animation. The old way made each bottle a picture of its own in the browser's memory, which is what broke his tablet. Mario asked for it back (2026-12-31).
+- **Cameras of Scotland are links, not windows in the page** (`CAMS` in `effects.js`). The page loads nothing from other sites, and most camera sites refuse to be shown inside another page. The addresses came from a search on 2026-12-31 and could not be opened from the machine that built this: if Mario says one is dead, replace it.
+- **Effects are drawn on one small sheet that is taken away afterwards** (`sheet()` in `effects.js`). Nothing starts by itself with reduced motion on, or when "Scenery that moves by itself" is off; what he asks for with a button still runs. At most three bursts of fireworks a second.
+- **No CSS filter on the landscapes.** Night and dusk used one, and in the evening the poster look kept 46 pictures (666 MB) where noon keeps 22 (196 MB). `byNight()` in `art.js` draws them in darker colors instead.
 
 ## To identify (from the video of the shelf)
 

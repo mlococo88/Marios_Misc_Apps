@@ -87,12 +87,10 @@ main{overflow-x:clip;padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom
 /* evening and night, by the clock */
 .stars{opacity:0}body:not([data-time]) .beam,[data-time=day] .beam{display:none}
 [data-time=dusk] .panel,[data-time=dusk] .stagebox{--sky:#d96f4e!important;--low:#f6b56a!important}
-[data-time=dusk] .scene .far,[data-time=dusk] .scene .mid,[data-time=dusk] .scene .near{filter:brightness(.8) saturate(.95)}
 [data-time=night] .panel,[data-time=night] .stagebox{--sky:#15233f!important;--low:#263a5c!important}
 [data-time=night] .stars{opacity:.9}
-[data-time=night] .scene .far,[data-time=night] .scene .mid,[data-time=night] .scene .near{filter:brightness(.52) saturate(.85)}
 [data-time=night] .panel header,[data-time=night] .stagebox .lead{color:#f4f7f7}
-[data-time=night] .scene .lit,[data-time=dusk] .scene .lit{fill:#ffe08a;filter:brightness(1.9)}
+[data-time=night] .scene .lit,[data-time=dusk] .scene .lit{fill:#ffe9a6}
 .panel::before{content:"";position:absolute;inset:300px 0 0;background:var(--ground)}
 [data-time=night] .panel::before{filter:brightness(.52) saturate(.85)}[data-time=dusk] .panel::before{filter:brightness(.8) saturate(.95)}
 
@@ -400,3 +398,19 @@ dialog h2{font-size:30px;margin-bottom:10px}dialog p{margin-bottom:14px}dialog .
 [data-look=char] .due{background:#2b1c10;color:#ffcf8a;border-bottom:1px solid #5b4023}
 .asking h2{line-height:1.12}.asking .tabs+h2{margin-top:26px}
 [data-look=char] .rank i{background:#80684f}[data-look=char] .rank li:first-child i{background:var(--gorse)}[data-look=char] .picker .log{--line:#4a3a2c}
+
+/* effects.js: the dawn, northern lights, sheets of snow and fireworks, the piper, stars of finished bottles, cheers, drinking with Scotland */
+[data-time=dusk][data-dawn] .panel,[data-time=dusk][data-dawn] .stagebox{--sky:#8fa9cf!important;--low:#f7c3a6!important}
+.aurora{position:absolute;top:0;left:0;width:100%;height:250px;pointer-events:none}[data-look=char] .aurora{height:210px;opacity:.7}
+.stagebox .aurora{height:56%}[data-look=char] .stagebox .aurora{height:42%}
+.fx{position:fixed;inset:0;z-index:60;width:100%;height:100%;pointer-events:none}.stagebox .fx{position:absolute;z-index:4}
+.piper{position:fixed;left:0;bottom:calc(var(--nav) + env(safe-area-inset-bottom,0px));z-index:19;width:84px;height:112px;padding:0;border:0;background:none;cursor:pointer}
+.piper svg{width:100%;height:100%;overflow:visible;animation:step .5s ease-in-out infinite alternate}.piper .leg{transform-origin:42px 82px;animation:leg .5s ease-in-out infinite alternate}.piper .two{animation-direction:alternate-reverse}
+@keyframes step{to{transform:translateY(-4px)}}@keyframes leg{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+.souls{position:absolute;top:0;left:0;width:100%;height:92px;fill:#ffd873;pointer-events:none}[data-time=day] .panel .souls{display:none}.heaven .souls{height:100px;opacity:.85}.heaven>:not(.souls){position:relative}
+.newstar{transform-box:fill-box;transform-origin:center}
+.clinker{display:block;width:min(78vw,340px);margin:6px auto 0;padding:0;border:0;background:none;color:inherit;cursor:pointer}.clinker svg{display:block;width:100%;overflow:visible;transform-origin:50% 100%}
+.said{text-align:center}.said h2{font-size:30px}.said+.asking{display:grid;justify-items:center}
+.scot .stagebox{height:min(300px,40svh)}.scot .pad{padding-top:22px}
+.count{margin:14px 0 0;font-size:19px}.count b{margin-right:6px;font:400 40px/1.1 var(--disp);font-variant-numeric:tabular-nums}
+.cams{list-style:none;margin:16px 0 10px;padding:0}.cams li{display:grid;grid-template-columns:46px minmax(0,1fr);gap:0 18px;align-items:center;min-height:118px;padding:12px 0;border-top:1px solid var(--line)}.cams h3{margin:0 0 3px;font-size:21px}.cams p{margin:0}.cams svg{display:block;width:42px;height:104px}

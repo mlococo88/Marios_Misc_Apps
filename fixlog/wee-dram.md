@@ -66,3 +66,21 @@
 - **Not checked:** the real GitHub from a browser. The tests ran against a stand-in that follows its published rules. Real devices for the slosh.
 - **Version:** `v=7`, now on nine lines of `index.html`.
 - **Check case:** connect one device: the repository gets `shelf.json` with 85 bottles. Connect a second one, rate a bottle there, wait five seconds and open the first: the rating is there. Tasting night with scores 7.5 and 6, 9 and 9.5 and 8: the second glass wins with 8.8.
+
+## 2026-12-31 — branch: claude/charming-einstein-ifxcyi — six effects, Drink with Scotland, and the shelf moves into Temp_App_ouputs   [no engineering calculation]
+- **Why (Mario, 2026-12-31):** "Can you just add it to one of my other repos, maybe temp app output ... Please do all the other animations. ... Is there any available line feeds of the Scottish highlands or downtown Edinburgh that we could drink with Scotland?"
+- **Where the shelf is kept:** `HOME`, `DIR`, `FILE`, `PHOTOS` at the top of `sync.js`: the folder `wee-dram/` of the private repository `mlococo88/Temp_App_ouputs`. **Before:** a repository `wee-dram-shelf` that did not exist yet. The first file, 85 bottles, is there. The page for connecting now says that the token opens everything in that repository.
+- **Effects** (`effects.js`, new):
+  - *Cheers* (`#cheers`): knock two phones together, or tap the glass. A clink, drops, and a toast with how to say it.
+  - *Live sky:* `sunAlt()` works out how high the sun is from the date and the place, so dawn, day, dusk and night come at the right hour. The place is guessed from the device's time zone, never asked for. Late in the evening there are northern lights over the Highlands and Islands. The ledger's settings can show Scotland's sky instead.
+  - *Shake for a pick:* shaking the device on the shelf opens Pick for me and spins it. Same permission box as tilting.
+  - *Peat smoke* when a smoky bottle is opened, thicker the smokier (its smoke figure, 1 to 5); none for a clean one.
+  - *The calendar:* snow from December to February, fireworks at his own midnight and at midnight in Edinburgh, a piper on January 25, who plays when tapped. Once each time the app is opened. A tap ends snow or fireworks. The ledger has buttons to try them.
+  - *Angels' share:* a finished bottle leaves a star over its region (seen at dusk and night) and over the list of finished bottles.
+- **Drink with Scotland** (`#scotland`, from the back room): the time and light in Edinburgh, a countdown on Hogmanay, and six links to cameras, each beside an open bottle of his from there.
+- **Found on the way:** in the evening the poster look needed three times the picture memory it needs at noon, from the CSS filter that darkened the landscapes. **Before:** 46 pictures, 666 MB if all are kept (390 x 760, three pixels to one). **After:** 22 and 196 MB, the same as at noon; 26 and 216 MB with the northern lights.
+- **Storage:** the record gains `sky` (here or scot). `wee-dram-day` in the tab's own storage remembers that today's effect was shown. **Network:** as before; the camera links open in a new tab and send no address of this page.
+- **Checked:** with the clock set to June, November, Hogmanay, the bells in New York and in London, New Year's Day, Burns Night and July; reduced motion; both looks; Chrome and WebKit. With 32 MB (phone) and 48 MB (tablet) of picture memory nothing goes missing at night or in snow.
+- **Not checked:** the cameras (their sites could not be reached from the machine that built this), and knocking, shaking and tilting on real phones.
+- **Version:** `v=7`, now on ten lines of `index.html`.
+- **Check case:** on December 31, 2026 at 4:30 pm in New York the page says 9:30 pm in Edinburgh, 2:30:00 to the bells, dark until 8:44 am.
