@@ -16,12 +16,16 @@ Open items, decisions and notes from other chats for `wee-dram/`. See the [READM
 
 - **Usual prices** (last field of each `CATALOG` line) are rough guides in US dollars from December 2026. Twelve of the dearer ones were looked up, the other 177 were written from memory. They do not update by themselves. A figure Mario types always wins over them.
 
+- **No levels (Mario, 2026-12-31).** A bottle is Sleeping (unopened), Awake (open) or With the angels (finished). Do not bring back amounts, ounces or "nearly gone".
+- **Phones and tablets get fewer moving parts** (`TOUCH` in `app.js`, `any-pointer:coarse` in the two style files). Before adding something that moves on the shelf, time it in WebKit, not only in Chrome.
+- **Ideas offered, not asked for yet:** a tasting night with scores, a wish list with a target price, "saving it for" on a sleeping bottle, who shared it and a photo.
+
 ## To identify (from the video of the shelf)
 
 - A dark, square, embossed bottle with a cork, between the Spey box and the Glenturret. Not in the app yet.
 - A green, statue-shaped bottle between the Glenturret and the Auchentoshan. Not in the app yet.
 - A nearly empty bottle with a plain cream label, behind the Elijah Craig. Not in the app yet.
-- Maker's Mark was recognized only by its red wax. All fill levels are estimates.
+- Maker's Mark was recognized only by its red wax. Which bottles are open was read from the video too.
 
 ## Notes from other chats
 

@@ -51,6 +51,9 @@ function surfaceAt(pts, vol, f, deg) {
 const levelCache = {};
 const levelY = (shape, f) => levelCache[shape + Math.round(f * 50)] ??= surfaceAt(SHAPES[shape].pts, SHAPES[shape].vol, Math.round(f * 50) / 50, 0);
 
+// a full bottle sleeps, an open one is always drawn the same, an empty one is with the angels: the drawing shows the state, not a measured level
+const fillOf = b => b.finished ? 0 : b.opened ? .86 : 1;
+
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lookOf = b => { const [shape, glass, bg, ink, cap] = (b.look || '').split(' '); const hex = (h, d) => '#' + (/^[0-9a-f]{6}$/i.test(h || '') ? h : d);
   return { shape: SHAPES[shape] ? shape : 'round', glass: GLASS[glass] ? glass : 'clear', bg: hex(bg, 'f3eee2'), ink: hex(ink, '2a2a2a'), cap: hex(cap, '2a2a2a') }; };
@@ -82,8 +85,8 @@ function capArt(b, L) {
 // the inside of a bottle drawing; lq: replaces the still whisky with a path the pouring code moves
 function bottleArt(b, opt = {}) {
   if (CHAR) return charBottle(b, opt);
-  const L = lookOf(b), s = SHAPES[L.shape], g = GLASS[L.glass], f = Math.max(0, Math.min(1, b.level / b.size)), y = levelY(L.shape, f), col = WHISKY[b.color] || WHISKY[2];
-  const wet = opt.lq ? `<path class="lq" fill="${col}"/>` : f > 0 ? `<rect class="liq" style="transform-origin:50px ${y.toFixed(1)}px" x="-60" y="${y.toFixed(1)}" width="220" height="300" fill="${col}"/>` : '';
+  const L = lookOf(b), s = SHAPES[L.shape], g = GLASS[L.glass], f = fillOf(b), y = levelY(L.shape, f), col = WHISKY[b.color] || WHISKY[2];
+  const wet = opt.lq ? `<path class="lq" fill="${col}"/>` : f > 0 ? `<rect x="-60" y="${y.toFixed(1)}" width="220" height="300" fill="${col}"/>` : '';
   return `<g clip-path="url(#c-${L.shape})"><path d="${s.path}" fill="${g.see === 1 ? '#fff' : g.c}" fill-opacity="${g.see === 1 ? .42 : g.see ? .72 : 1}"/>${g.see ? wet : ''}${g.see && g.see < 1 ? `<path d="${s.path}" fill="${g.c}" fill-opacity="${1 - g.see}"/>` : ''}<path d="${s.path}" transform="translate(${s.label[2] * 1.5} 0)" fill="#0d1c24" opacity=".13"/></g>${labelArt(b, L)}<g clip-path="url(#c-${L.shape})"><path d="${s.path}" transform="translate(50 0) scale(.72 1) translate(-59 0)" fill="none" stroke="#fff" stroke-width="4.5" opacity="${g.see === 1 ? .6 : .32}"/></g><path d="${s.path}" fill="none" stroke="${g.see === 1 ? '#6f8f97' : '#0d1c24'}" stroke-opacity="${g.see === 1 ? .75 : .35}" stroke-width="1.6"/>${opt.nocap ? '' : capArt(b, L)}`;
 }
 function boxArt(b, plain) {

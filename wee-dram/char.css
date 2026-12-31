@@ -3,7 +3,7 @@
 @font-face{font-family:"Goudy Bookletter 1911";src:url("../fonts/goudy-bookletter-latin.woff2") format("woff2");font-display:swap}
 [data-look=char]{--ink:#efe5d4;--loch:#15110e;--mist:#15110e;--gorse:#e39a35;--whisky:#d9862a;--soft:#b8a996;--line:#43372e;--dark:#1b120b;--card:#241c17;--chip:#33291f;--field:#0f0c0a;--edge:#75634f;--track:#3a2f27;--hover:#2b221c;--disp:"Stardos Stencil","Rockwell",Georgia,serif;--label:"Goudy Bookletter 1911",Georgia,serif;color-scheme:dark}
 [data-look=char] body{background:linear-gradient(rgba(18,14,11,.8),rgba(18,14,11,.8)),url(char.jpg) 0 0/360px,#15110e}
-[data-look=char] :is(h1,h2,h3,.go,.alt,.nums dd,.read b,.wx span,.hits b){font-weight:700;letter-spacing:.005em}
+[data-look=char] :is(h1,h2,h3,.go,.alt,.nums dd,.wx span,.hits b){font-weight:700;letter-spacing:.005em}
 [data-look=char] :where(a,button,input,select,textarea,[tabindex]):focus-visible{outline-color:#ffe2ae;box-shadow:0 0 0 3px #1b120b}
 [data-look=char] :is(h1,h2):focus{outline:none;box-shadow:none}
 
@@ -38,6 +38,8 @@
 .smk{position:absolute;left:0;bottom:4%;width:200%;height:62%;opacity:calc(.12 + var(--smk,.3)*.88);background:url(smoke.webp) 0 0/50% 100%;animation:smk 70s linear infinite;will-change:transform}
 .smk.two{bottom:-8%;height:88%;animation-duration:44s;animation-direction:reverse;opacity:calc(var(--smk,.3)*.75)}
 @keyframes smk{to{transform:translateX(-50%)}}
+/* a phone or tablet cannot keep moving layers this big over ten landscapes: there the smoke hangs still, in one layer */
+@media (any-pointer:coarse){.smk{animation:none!important;will-change:auto}.smk.two,.veil{display:none}}
 .smk{animation-play-state:paused}.on .smk,.reel .smk{animation-play-state:running}
 [data-look=char] .ledge,[data-look=char] .stagebox::after,[data-look=char] .reel::after{background:linear-gradient(rgba(14,8,4,.12),rgba(14,8,4,.62) 16px),url(oak.jpg) 0 0/1024px 100%;box-shadow:0 -1px 0 #1a0e06,inset 0 2px 0 rgba(255,214,160,.28)}
 [data-look=char] .ledge{height:78px;bottom:0;border-bottom:14px solid transparent;border-image:var(--strip) 40 round;border-image-width:0 0 14px}
@@ -51,10 +53,8 @@
 @media (max-width:999px){[data-look=char] .info{background:linear-gradient(rgba(18,14,11,.8),rgba(18,14,11,.8)),url(char.jpg) 0 0/360px}}
 [data-look=char] .info::before{content:"";position:absolute;inset:0 0 auto;height:10px;background:var(--cloth) 0 0/calc(var(--clothsize)*.6);box-shadow:inset 0 2px 5px rgba(0,0,0,.7)}
 [data-look=char] .info{padding-top:34px}
-[data-look=char] .gauge i{background:linear-gradient(#f3b559,#b35f17)}
 [data-look=char] .tags input:checked+span{background:var(--gorse);color:var(--dark)}
 [data-look=char] .own{color:#ffb75a}[data-look=char] .err{color:#ff9d86}
-[data-look=char] .last{background:var(--card)}
 /* the coos become branding irons: dark until they are hot */
 [data-look=char] .coos svg{filter:none}
 [data-look=char] .coos svg *{fill:#57483b}
@@ -73,6 +73,14 @@
 [data-look=char] .wx span{background:#33291f;border-radius:6px}
 [data-look=char] .wx input:checked+span{background:var(--gorse);color:var(--dark)}
 [data-look=char] .picker .alt:hover{background:rgba(255,220,170,.1)}
+[data-look=char] :is(.qs button,.picker .back){background:#33291f}[data-look=char] .qs button:hover:not(:disabled),[data-look=char] .lot button:hover{background:#43372e}
+[data-look=char] .qs .yes:disabled{background:var(--gorse);color:var(--dark)}
+[data-look=char] .table{background:linear-gradient(#5b5148,#2e2620)}[data-look=char] .table .scene{bottom:34px}
+[data-look=char] .table::after{background:linear-gradient(rgba(14,8,4,.12),rgba(14,8,4,.62) 16px),url(oak.jpg) 0 0/1024px 100%;box-shadow:0 -1px 0 #1a0e06,inset 0 2px 0 rgba(255,214,160,.28)}
+[data-look=char] :is(.paper,.bubble,.cost){background:#eadcc2;color:#1b120b}[data-look=char] .paper .more{color:#5d4a37}[data-look=char] .cost.hide{background:var(--gorse)}
+[data-look=char] .cow{filter:saturate(.7) brightness(.82)}
+[data-look=char] .heard{background:rgba(12,9,7,.94)}[data-look=char] .pips .gone{box-shadow:inset 0 0 0 1.500px #8b7862}
+[data-look=char] :is(.games a,.side+.side){border-color:#43372e;box-shadow:none}[data-look=char] .games a{color:#cdbfab}[data-look=char] .fc{background:#57493c}[data-look=char] .bk{border-color:#eadcc2}[data-look=char] .left .log{--line:#43372e}
 [data-look=char] .preview{background:#15110e}[data-look=char] .preview .scene{top:0;bottom:0;height:auto}
 [data-look=char] .heaven{background:linear-gradient(rgba(15,11,9,.35),rgba(15,11,9,.75)),url(smoke.webp) 50% 0/160% 100%,#2a231e}
 [data-look=char] .cloth{height:230px;box-shadow:inset 0 0 40px rgba(0,0,0,.6)}
