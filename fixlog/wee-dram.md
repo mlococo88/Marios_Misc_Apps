@@ -7,5 +7,13 @@
 - **Second look (Mario, same day):** less cartoonish, more tartan, smoke, char and landscape. The landscapes are Photochrom prints from the Library of Congress (about 1890 to 1900, no known restrictions), darkened and toned to match: Iona Cathedral (Islay, a stand-in), the Feugh at Banchory (Speyside, a stand-in), Kilchurn Castle (Highlands), Fingal's Cave (Islands), Port Bannatyne (Campbeltown, a stand-in), the old bridge at Stirling (Lowlands), Edinburgh (Blends), Glendalough (Ireland), Peekskill Bay on the Hudson (America), the Matterhorn (Further afield).
 - **Scroll effects (Mario, same day):** each region slides over the last one, landscapes move at their own depth, bottles swell in the middle of a swipe, the tartan weaves itself, numbers count up, stamps land. `sweep()` in `app.js` moves the panels; the rest is CSS tied to the scroll position and is left out where a browser does not support it. Reduced motion turns all of it off, and "Scenery that moves by itself" in the ledger's settings stops the background movement.
 - **Storage:** `wee-dram-v1` in the browser, one JSON record: `{v, bottles, look, still, sound, tilt, saved}`. Fields of a bottle are listed at the top of `app.js`. **Network:** none.
-- **Private:** his own list of bottles is not in the repository. He loads it once per device from a `#load=` link.
+- **His bottles:** loaded once per device from a `#load=` link (changed the same day, see below).
 - **Check case:** open the app with nothing saved and tap "Show me examples". Open a bottle, hold "Hold to pour" for two seconds: the level drops by the ounces shown, and "Pour it back" restores it. Send the link from the ledger to a second browser: the same bottles appear, and opening the link again says there is nothing new.
+
+## 2026-12-31 — branch: claude/charming-einstein-ifxcyi — his bottles are built in   [data only]
+- **Why (Mario, 2026-12-31):** "load all my bottles in the app for now", so no device needs the link.
+- **Where:** `HOUSE` and `stock()` in `app.js`, just before `takeIn()`. `HOUSE` is the same code as the `#load=` link: 85 bottles.
+- **Before:** a new device opened an empty shelf. **After:** it opens with all 85. A bottle he has changed, finished or removed stays as he left it; one he has not touched follows the list. Example bottles are cleared.
+- **Storage:** unchanged. Built-in bottles keep the ids the link gives them (`v<catalog line>-<number>`), so the link, backups and copies between devices do not double anything.
+- **Not changed:** bottles he adds or changes still stay on their own device until they are sent to another one.
+- **Check case:** open the app in a private window: "85 bottles, 50 open". Remove one and reload: 84. The "Show me examples" check in the entry above needs `HOUSE` emptied first.

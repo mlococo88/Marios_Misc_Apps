@@ -32,7 +32,7 @@ function read() {
 let S = read();
 function keep() { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch { toast('This browser would not save that. Check that it is not in private mode or out of space.'); return false; } }
 function touch(b) { b.t = Date.now(); if (!S.bottles.includes(b)) S.bottles.push(b); return keep(); }
-addEventListener('storage', e => { if (e.key === KEY) { S = read(); setLook(); if (!$('form')) draw(); } }); // changed in another tab
+addEventListener('storage', e => { if (e.key === KEY) { S = read(); stock(); setLook(); if (!$('form')) draw(); } }); // changed in another tab
 const all = () => S.bottles.filter(b => !b.gone), shelf = () => all().filter(b => !b.finished), get = id => all().find(b => b.id === id);
 const sealed = b => !b.opened;
 const counts = () => { const c = {}; for (const r in REGIONS) c[r] = 0; for (const b of shelf()) c[b.region]++; return c; };
@@ -483,6 +483,14 @@ function fromCode(code) {
   }
   return out;
 }
+// Mario's bottles, built in until the devices can sync, so every device starts with the full shelf (same code as load=).
+// A bottle he has changed, finished or removed is left as he left it; one he has not touched follows this list. Empty the string to turn it off.
+const HOUSE = '00Y01y02Y03y04z05y06y07V08y09y0ay0ai0bY0cy0dy0eb0fy0gy0hZ0is0jZ0kZ0lF0mi0nf0oz0pz0qg0ry0sd0tr0ut0vn0vo0vn0wu0xc0yz0zk10o11z12r13z14z15i16z17z18z19Z1a01bq1ci1dg1ej1fj1gj1hs1iR1js1kq1lv1mz1nu1ou1pr1ql1ry1sr1tz1uj1vf1wz1xd1yq1zz20721u22m23h24g25r26v27o28i29m';
+function stock() {
+  if (!HOUSE) return; const have = new Map(S.bottles.map(b => [b.id, b]));
+  for (const h of fromCode(HOUSE)) { const b = have.get(h.id); if (!b) S.bottles.push(h); else if (b.t <= 1) Object.assign(b, h); }
+  S.bottles = S.bottles.filter(b => !b.id.startsWith('demo-'));
+}
 async function takeIn(text) {
   let list; try { if (/^load=/.test(text)) list = fromCode(text.slice(5)); else { const j = /^shelf=/.test(text) ? await unpack(text.slice(6)) : JSON.parse(text); if (!Array.isArray(j.bottles)) throw 0; list = j.bottles.map(clean); } } catch { ask(`<h2>That copy could not be read</h2><p>It may have been cut short on the way. Send it again, or use a backup file.</p><div class="row-btns"><button class="go" data-x>OK</button></div>`); return; }
   const mine = new Map(S.bottles.map(b => [b.id, b])), fresh = list.filter(b => !mine.has(b.id)), newer = list.filter(b => mine.has(b.id) && b.t > mine.get(b.id).t), add = fresh.filter(b => !b.gone).length;
@@ -490,6 +498,7 @@ async function takeIn(text) {
   ask(`<h2>${add ? `Put ${plural(add, 'bottle')} on the shelf?` : `Update ${plural(newer.length, 'bottle')}?`}</h2><p>${[add && newer.length ? `${plural(newer.length, 'bottle')} you already have will be updated.` : '', all().some(b => !b.id.startsWith('demo-')) ? 'Everything else on this device stays as it is.' : ''].filter(Boolean).join(' ')}</p><div class="row-btns"><button class="go" id="yes">${add ? 'Put them up' : 'Update'}</button><button class="alt" data-x>Not now</button></div>`, d => $('#yes', d).onclick = () => { d.close(); S.bottles = S.bottles.filter(b => !newer.some(n => n.id === b.id) && !b.id.startsWith('demo-')).concat(newer, fresh); if (keep()) toast('Done. Slàinte.'); play('clink'); filter = { q: '', s: 'all' }; draw(); });
 }
 
+stock();
 setLook();
 navigator.storage?.persist?.().catch(() => {});
 go();
