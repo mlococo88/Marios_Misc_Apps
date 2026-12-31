@@ -437,3 +437,23 @@ body:has(.bartv){overflow:hidden}body:has(.bartv) #nav{display:none}
 .counter{grid-template:clamp(84px,19svh,168px)/minmax(0,1fr) auto minmax(0,1fr);gap:18px;align-items:center;padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));text-align:left}.counter::before{height:100%}
 .ckt{font-size:clamp(28px,7svh,58px)}.stand{height:100%;grid-template:minmax(0,1fr)/auto auto auto;align-items:center}.stand #nb svg{max-height:100%}.stand #clk svg{height:78%}.stand #clk{align-items:center}#nbn{grid-column:auto;width:auto;max-width:min(24vw,240px);padding:0}.knobs{justify-content:end;padding:0}#cn{flex:0 1 auto;text-align:center}}
 @media (orientation:landscape) and (max-width:700px){#nbn,#cn{display:none}}
+
+/* wheel.js: bottle roulette */
+.whl{position:relative;width:min(100% - 20px,62svh,620px);aspect-ratio:1;margin:14px auto 0;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}.whl:active{cursor:grabbing}.whl.going{cursor:default}
+.whl>:is(.disc,.ring,.prize){position:absolute;inset:0}.whl svg{display:block}.disc{will-change:transform;border-radius:50%}.disc>svg,.ring{width:100%;height:100%}.ring{pointer-events:none}
+.disc .btl{width:49px;height:127.400px;margin:0;transform-origin:0 0;transition:none}
+.ring .odd,.whl[data-lit="1"] .ring .even{fill:#7a5a24}.ring .even,.whl[data-lit="1"] .ring .odd{fill:#ffe9a8}
+.flap{position:absolute;z-index:2;left:50%;top:-3.500%;width:11%;margin-left:-5.500%;transform-origin:50% 22%;overflow:visible;pointer-events:none}
+.hub{position:absolute;z-index:1;inset:37%;border:0;border-radius:50%;background:#8a5a30;background:repeating-linear-gradient(90deg,#94623a 0 14%,#7c4d28 14% 15.500%);box-shadow:0 0 0 4px #2b2f33,0 0 0 6px #c98b2b;color:#fff;font:400 clamp(24px,7.500cqi,40px)/1 var(--disp);text-shadow:0 1px 3px rgba(0,0,0,.6);touch-action:manipulation}.hub:active{scale:.96}.hub:disabled{cursor:default;color:#fff}
+.whl{container-type:inline-size}
+.prize{z-index:3;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:radial-gradient(rgba(12,24,30,.72),rgba(12,24,30,.94) 72%);pointer-events:none}.prize[hidden]{display:none}.prize>*{grid-area:1/1}
+.rays{width:100%;height:100%;background:repeating-conic-gradient(rgba(246,189,39,.3) 0 12deg,transparent 12deg 30deg);-webkit-mask:radial-gradient(#000 20%,transparent 70%);mask:radial-gradient(#000 20%,transparent 70%);animation:rays 5s cubic-bezier(.1,.6,.3,1) both}
+.out{animation:out 1.300s cubic-bezier(.2,.8,.25,1) both}.out .btl{width:auto;height:76cqi;margin:0}.out .cow{width:52cqi}
+@keyframes rays{from{rotate:-70deg;opacity:0}20%{opacity:1}}@keyframes out{from{transform:perspective(900px) translateY(-26cqi) scale(.36) rotateY(0)}to{transform:perspective(900px) rotateY(720deg)}}
+@media (prefers-reduced-motion:reduce){.rays,.out{animation:none}}
+.tabs.two{grid-template-columns:1fr 1fr}.say8{min-height:72px;margin-top:18px}.say8 h2+p{margin-top:6px}.felt .row-btns:empty{display:none}
+.bets{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;margin:14px 0 0;padding:0;list-style:none}.bets button{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:58px;padding:6px 10px 6px 0;overflow:hidden;border:0;border-radius:10px;background:#264652;color:#fff;text-align:left;font-weight:600;line-height:1.15;touch-action:manipulation}.bets i{align-self:stretch;margin:-6px 0;background:var(--c)}.bets small{display:block;margin-top:2px;font-size:14px;font-weight:400;color:#c4d5d8}
+.bets b{display:grid;place-items:center;min-width:34px;height:34px;padding:0 6px;border-radius:17px;background:#d2a56c;color:#2b1a0b;font:400 19px/1 var(--disp)}.bets button:disabled{opacity:.75}
+[data-look=char] .bets button{background:#2b221c}[data-look=char] .bets small{color:#cdbfab}
+@media (min-width:1000px),(orientation:landscape) and (max-height:560px){.wheelroom{display:grid;grid-template:auto 1fr/minmax(0,1.150fr) minmax(300px,1fr);column-gap:24px;padding-inline:max(16px,calc((100% - 1200px)/2))}.wheelroom>.pagehead{grid-area:1/2;width:100%;margin:0}.wheelroom>.whl{grid-area:1/1/3/2;width:min(100%,calc(100svh - 110px));align-self:start}.wheelroom>.side2{grid-area:2/2;width:100%;margin:0}}
+@media (orientation:landscape) and (max-height:560px){.wheelroom .pagehead{padding-top:14px}.wheelroom h1{font-size:30px}.wheelroom .say8{min-height:0;margin-top:12px}.wheelroom .whl{width:min(100%,calc(100svh - 92px))}.wheelroom .pagehead,.wheelroom .side2{padding-inline:4px}}

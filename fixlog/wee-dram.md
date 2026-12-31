@@ -103,3 +103,12 @@
 - **Storage and network:** unchanged. **Version:** `v=9`, now on eleven lines of `index.html`.
 - **Checked:** six screen sizes from 320 x 640 to 1366 x 768, both looks, midnight while it is on. **Not checked:** knocking on a real tablet, and staying awake.
 - **Check case:** Drink with Scotland, play Edinburgh, tap "Bar TV": the same camera goes on, and the bar shows the time in Edinburgh.
+
+## 2026-12-31 — branch: claude/charming-einstein-ifxcyi — bottle roulette   [no engineering calculation]
+- **Why (Mario, 2026-12-31):** "How about a bottle roulette game, with fibb graphics of rotating bottles , like wheel of fortune style".
+- **Where:** `wheel.js`, new: `roulette()`, page `#play/roulette`, from the back room.
+- **What:** a wheel with ten places: nine of his bottles and a Highland cow. A sideways swipe or the button in the middle turns it; the pointer clicks along the pegs, and the bottle it stops at comes out of the wheel, turning, and stands in front of it. "For a dram" picks tonight's bottle, open ones first and never one he is saving for something. "For corks" is ten spins with twenty corks to bet on region, smoke, age or the cow; the most corks left is kept as the best score and syncs like the others.
+- **Fair:** the place is drawn first, each as likely as the next, and the wheel is turned to it. A bet pays the odds, rounded down to the nearest half; what it brings in is rounded up to a whole cork. Bets that would only give the cork back are not offered.
+- **Storage:** `best.roulette` in `wee-dram-v1`. **Version:** `v=10`, now on twelve lines of `index.html`.
+- **Checked:** five screen sizes, both looks, ten spins paid right at each, reduced motion (no turning, straight to the answer), WebKit. **Not checked:** a swipe on a real phone.
+- **Check case:** Games, Bottle roulette, Spin: the name below the wheel is the bottle under the pointer.
