@@ -85,16 +85,17 @@ function capArt(b, L) {
 // the inside of a bottle drawing; lq: replaces the still whisky with a path the pouring code moves
 function bottleArt(b, opt = {}) {
   if (CHAR) return charBottle(b, opt);
-  const L = lookOf(b), s = SHAPES[L.shape], g = GLASS[L.glass], f = fillOf(b), y = levelY(L.shape, f), col = WHISKY[b.color] || WHISKY[2];
+  const L = lookOf(b), s = SHAPES[L.shape], g = GLASS[L.glass], f = fillOf(b), y = levelY(L.shape, f), col = WHISKY[b.color] || WHISKY[2], real = labelShot(b, L, opt.big) || printed(b);
   const wet = opt.lq ? `<path class="lq" fill="${col}"/>` : f > 0 ? `<rect${f < 1 ? ` class="liq" data-y="${y.toFixed(1)}"` : ''} x="-60" y="${y.toFixed(1)}" width="220" height="300" fill="${col}"/>` : '';
-  return `<g clip-path="url(#c-${L.shape})"><path d="${s.path}" fill="${g.see === 1 ? '#fff' : g.c}" fill-opacity="${g.see === 1 ? .42 : g.see ? .72 : 1}"/>${g.see ? wet : ''}${g.see && g.see < 1 ? `<path d="${s.path}" fill="${g.c}" fill-opacity="${1 - g.see}"/>` : ''}<path d="${s.path}" transform="translate(${s.label[2] * 1.5} 0)" fill="#0d1c24" opacity=".13"/></g>${labelArt(b, L)}<g clip-path="url(#c-${L.shape})"><path d="${s.path}" transform="translate(50 0) scale(.72 1) translate(-59 0)" fill="none" stroke="#fff" stroke-width="4.5" opacity="${g.see === 1 ? .6 : .32}"/></g><path d="${s.path}" fill="none" stroke="${g.see === 1 ? '#6f8f97' : '#0d1c24'}" stroke-opacity="${g.see === 1 ? .75 : .35}" stroke-width="1.6"/>${opt.nocap ? '' : capArt(b, L)}`;
+  return `<g clip-path="url(#c-${L.shape})"><path d="${s.path}" fill="${g.see === 1 ? '#fff' : g.c}" fill-opacity="${g.see === 1 ? .42 : g.see ? .72 : 1}"/>${g.see ? wet : ''}${g.see && g.see < 1 ? `<path d="${s.path}" fill="${g.c}" fill-opacity="${1 - g.see}"/>` : ''}<path d="${s.path}" transform="translate(${s.label[2] * 1.5} 0)" fill="#0d1c24" opacity=".13"/></g>${real ? '' : labelArt(b, L)}<g clip-path="url(#c-${L.shape})"><path d="${s.path}" transform="translate(50 0) scale(.72 1) translate(-59 0)" fill="none" stroke="#fff" stroke-width="4.5" opacity="${g.see === 1 ? .6 : .32}"/></g>${real}<path d="${s.path}" fill="none" stroke="${g.see === 1 ? '#6f8f97' : '#0d1c24'}" stroke-opacity="${g.see === 1 ? .75 : .35}" stroke-width="1.6"/>${opt.nocap ? '' : capArt(b, L)}`;
 }
-function boxArt(b, plain) {
-  if (CHAR && !plain) return charBox(b);
+function boxArt(b, plain, large) {
+  if (CHAR && !plain) return charBox(b, large);
+  const real = boxShot(b, large); if (real) return real;
   const L = lookOf(b), n = String(b.maker || ''), fs = Math.min(30, 176 / Math.max(1, n.length) / .6), big = bigWord(b);
   return `<g class="box"><path d="M20 26h52v228H20z" fill="${L.bg}"/><path d="M72 26l10-7v228l-10 7z" fill="${L.bg}"/><path d="M72 26l10-7v228l-10 7z" fill="#0d1c24" opacity=".28"/><path d="M20 26l10-7h52l-10 7z" fill="${L.bg}"/><path d="M20 26l10-7h52l-10 7z" fill="#fff" opacity=".3"/><path d="M20 246h52v3H20zM20 32h52v2H20z" fill="${L.ink}"/><g fill="${L.ink}" class="lt"><text transform="translate(${46 + fs * .34} 205) rotate(-90)" font-size="${fs}">${esc(n)}</text><text x="46" y="${big.length > 3 ? 230 : 236}" font-size="${fitText(big, 24, 44)}" text-anchor="middle">${esc(big)}</text></g></g>`;
 }
-const bottleSVG = (b, cls = '') => `<svg class="btl ${cls}" viewBox="0 0 100 260" aria-hidden="true">${b.boxed ? boxArt(b) : bottleArt(b)}</svg>`;
+const bottleSVG = (b, big) => `<svg class="btl" viewBox="0 0 100 260" aria-hidden="true">${b.boxed ? boxArt(b, false, big) : bottleArt(b, { big })}</svg>`;
 const bottleClips = () => Object.entries(SHAPES).map(([k, s]) => `<clipPath id="c-${k}"><path d="${s.path}"/></clipPath>`).join('');
 
 /* ---------- the tasting glass ---------- */

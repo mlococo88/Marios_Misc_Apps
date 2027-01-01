@@ -130,3 +130,12 @@
 - **Gone:** "Other bottles" (nothing left to swap in) and the ring of lamps. **Version:** `v=12`.
 - **Checked:** five sizes and both looks; all 88 places seen passing; what is announced is what stands under the pointer; even draw; WebKit; longest gap between two frames 16 ms; 13 pictures and 37 MB on a tablet while it turns. **Not checked:** the swipe on a real phone.
 - **Check case:** Games, Bottle roulette: "All 85 of your bottles and 3 cows are on the wheel."
+
+## 2027-01-01 — real labels on his bottles (v=13)   [no engineering calculation]
+- **Why (Mario):** "Can we use actual bottle labels instead of the made one we currently have", and "You can just look up the bottle label online if you need to".
+- **What:** 83 of his 85 bottles wear the label of the real bottle, and the 16 boxes and tubes show their real front, in both looks: shelf, bottle page, wheel, games, TV, search. They were cut out of his own video of the shelf, straightened, and stand as high on the glass as on the real bottle. Taken out of its box, a bottle wears the part of the box with the name on it. 1792 Full Proof is printed in gold on the glass and was half hidden in the video, so it is drawn that way. Maker's Mark keeps a drawn label: the video never shows it.
+- **Where:** `labels/` holds two pictures of each, `<name>.webp` (up to 400 px) for the bottle's page and `<name>-s.webp` (150 px) for everything else; `-box` marks a box. `labels.js` holds the table (proportions and place) and `labelShot()`, `boxShot()`. `bottleArt()` and `boxArt()` in `art.js`, `charBottle()` and `charBox()` in `char.js` use them when there is one.
+- **Loading:** 646 KB for all the small ones, and a region's pictures are fetched when it comes near the screen (`data-h` in `panels()`, resolved by the observer in `draw()`). A picture that does not arrive puts the drawn label back.
+- **Edit page:** the choice of label colors is hidden while the bottle has a real one.
+- **Also fixed:** a change made in another tab during a pour left the pour running on a page that was gone, with an error. `draw()` now ends it.
+- **Checked:** all 85 side by side in both looks; loading, fallback, unboxing and editing (14 checks in each look); the older tests; picture memory of a tablet (at most 0.1% of the shelf missing at 48 MB, the same as v=12); WebKit. The cut-outs show no people and no rooms.

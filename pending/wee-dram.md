@@ -5,7 +5,7 @@ Open items, decisions and notes from other chats for `wee-dram/`. See the [READM
 ## Next
 
 - **Connect his devices.** The shelf is `wee-dram/shelf.json` in his private repository `mlococo88/Temp_App_ouputs` (put there 2026-12-31 with the 85 bottles). Each device needs a fine-grained token for that repository (Contents: read and write), pasted once: Ledger, "Connect to GitHub". A token another of his apps already uses for that repository works too. Tested against a stand-in for GitHub; the file was read back from the real one, but never yet from a browser.
-- **A new video of the shelf is coming.** The one the 85 bottles were read from was over a year old (Mario, 2026-12-31). When it comes, compare it with `wee-dram/shelf.json` in `Temp_App_ouputs`, not with `HOUSE`: by then he may have changed things. Mark what is finished, add what is new, and keep the ids, notes and prices.
+- **A new video of the shelf is coming.** The one the 85 bottles were read from was over a year old (Mario, 2026-12-31). When it comes, compare it with `wee-dram/shelf.json` in `Temp_App_ouputs`, not with `HOUSE`: by then he may have changed things. Mark what is finished, add what is new, and keep the ids, notes and prices. Cut the labels of new bottles out of it too, and better ones for those listed under "Real labels" below.
 - `HOUSE` in `app.js` stays as the start of the shelf on a device that is not connected. A connected device ignores it.
 - **Try on real devices:** knocking two phones together, shaking, and tilting. The strengths (`jolted()` in `effects.js`) were chosen without a phone at hand.
 - Do not put a token in this repository: it is public.
@@ -30,6 +30,7 @@ Open items, decisions and notes from other chats for `wee-dram/`. See the [READM
 - **Stamps for tours** come after ten minutes really shown, or four fifths of a shorter film (`tour()` in `tv.js`), from what the player reports by message. If it reports nothing for 25 seconds, a button lets him stamp it himself.
 - **Effects are drawn on one small sheet that is taken away afterwards** (`sheet()` in `effects.js`). Nothing starts by itself with reduced motion on, or when "Scenery that moves by itself" is off; what he asks for with a button still runs. At most three bursts of fireworks a second.
 - **No CSS filter on the landscapes.** Night and dusk used one, and in the evening the poster look kept 46 pictures (666 MB) where noon keeps 22 (196 MB). `byNight()` in `art.js` draws them in darker colors instead.
+- **Real labels** (Mario, 2027-01-01) come from his own video, not from the web: pictures of labels found there mostly belong to somebody else, and often show another bottling. The one free picture that fitted (Maker's Mark, on Wikimedia Commons) could not be downloaded from here. A bottle finds its label by its name (`labelKey()` in `labels.js`), so renaming one in `CATALOG` or `HOUSE` needs the same change in `labels.js` and `labels/`. No label yet: Maker's Mark. Weak ones, because something stood in front or the picture was soft: Remy Martin, Booker's, Lagavulin Distillers Edition, Aberfeldy 12, Laphroaig Cairdeas, Old Pulteney Huddart. Only publish tight cuts: the video shows his home.
 
 ## To identify (from the video of the shelf)
 
