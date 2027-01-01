@@ -29,15 +29,15 @@ const NOTES = { // after how many questions each part of the note comes
   blind: b => [[0, 'Your note is in the glass. Look at it, nose it, take a sip, then ask.'], [5, lastClue(b)]],
 };
 
-/* ---------- mystery bottle, and the same game with a real pour ---------- */
+/* ---------- guess the bottle ('mystery' in the code and in what is stored), and the same game with a real pour ---------- */
 const round = { mystery: null, blind: null };
 function deal(kind) { const pool = oneOfEach(shelf().filter(b => kind === 'mystery' || b.opened)).sort(byName); round[kind] = { secret: pickOne(pool), pool, total: pool.length, log: [], asked: [], find: '', tab: 'where', step: kind === 'blind' ? 'hand' : 'play', over: '' }; }
 function mystery(kind) {
-  const enough = oneOfEach(shelf().filter(b => kind === 'mystery' || b.opened)).length; if (enough < 4) return tooFew(kind === 'blind' ? 'Blind tasting' : 'Mystery bottle', kind === 'blind' ? 'This needs four bottles that are awake.' : 'This needs four different bottles on the shelf.');
+  const enough = oneOfEach(shelf().filter(b => kind === 'mystery' || b.opened)).length; if (enough < 4) return tooFew(kind === 'blind' ? 'Blind tasting' : 'Guess the bottle', kind === 'blind' ? 'This needs four bottles that are awake.' : 'This needs four different bottles on the shelf.');
   const G = round[kind]; if (!G || !G.pool.every(b => get(b.id)) || !get(G.secret.id)) deal(kind); const g = round[kind];
   if (g.step !== 'play') return blindSetup(g);
   const Q = questions(), used = () => g.log.filter(l => !l.free).length, again = () => { deal(kind); mystery(kind); scrollTo(0, 0); $('h1', view).focus({ preventScroll: true }); };
-  view.innerHTML = `<div class="picker game guess">${top_(kind === 'blind' ? 'Blind tasting' : 'Mystery bottle', '', kind)}
+  view.innerHTML = `<div class="picker game guess">${top_(kind === 'blind' ? 'Blind tasting' : 'Guess the bottle', '', kind)}
     ${onLedge(`<div class="bag">${bagSVG()}</div><div class="paper"></div>`)}
     <div class="heard"><p role="status"></p><button class="jump"><i class="pips" aria-hidden="true"></i><span></span></button></div>
     <section class="asking"></section><section class="left"></section></div>`;
@@ -243,12 +243,12 @@ const RULES = {
       'After ten questions you have one guess left.']]],
     score: 'The fewer questions, the better. A wrong guess counts as a question, and so does a right guess made while other bottles are still in the running. Your best is kept.',
     tips: ['Start with questions that cut the number of bottles in half, such as “Is it Scotch?”', 'You only see questions that can still tell your bottles apart, so none is wasted.', 'Tap the number at the top to jump to the bottles, and again to come back.', 'Every bottle on the shelf can be in the bag, asleep or awake. Three of the same count as one.'] },
-  blind: { goal: 'The mystery bottle with real whisky. Somebody pours you one of your open bottles in secret, and you work out which it is.', parts: [['You need a glass and one other person', [
+  blind: { goal: 'Guess the bottle, with real whisky. Somebody pours you one of your open bottles in secret, and you work out which it is.', parts: [['You need a glass and one other person', [
       'Hand them the phone and look the other way. The app tells them which bottle to pour.',
       'They pour a small one, put the bottle back, tap “Poured”, and give you the glass and the phone together.',
       'Look at it, smell it and taste it. Then ask the app up to ten yes or no questions: pick a subject, or type a word. Each answer takes away the bottles that do not fit.',
       'Tap the bottle you think it is. After ten questions you have one guess left.']]],
-    score: 'The fewer questions, the better. A wrong guess counts as a question. Your best is kept, separately from the Mystery bottle.',
+    score: 'The fewer questions, the better. A wrong guess counts as a question. Your best is kept, separately from Guess the bottle.',
     tips: ['Only bottles that are awake take part, so the pourer never has to open a new one.', 'Stuck? After five questions the app gives you a written clue as well.'] },
   mind: { goal: 'This time you hide the bottle, in your head, and a Highland cow has to find it.', parts: [['', [
       'Think of any bottle on your shelf. Do not say which. Then tap “I have one in mind”.',
@@ -334,18 +334,18 @@ function playRoom(a) {
   const list = oneOfEach(shelf()), two = shuffle(list).slice(0, 2), t = tartan(counts()), card = (r, x) => `<g transform="translate(${x} 34) rotate(${r})"><rect x="-19" y="-28" width="38" height="56" rx="5" fill="#fbfaf4"/><rect x="-15" y="-24" width="30" height="48" rx="3" fill="${x < 40 ? '#c93a2b' : '#2e6fb0'}"/><path d="M-15-8h30M-15 8h30M-5-24v48M6-24v48" stroke="#f6bd27" stroke-width="2.500"/></g>`;
   const ways = Math.max(40, Math.floor(questions().filter(q => list.some(b => q.f(b) !== q.f(list[0]))).length / 10) * 10), last = nights().find(n => n.step === 'over'), glass = (x, c) => `<g transform="translate(${x} 0)"><clipPath id="n${x}"><path d="${DRAM.in}"/></clipPath><path clip-path="url(#n${x})" d="M-40 40H40V90H-40z" fill="${c}"/><path d="${DRAM.path}" fill="none" stroke="#dbe7e8" stroke-width="3"/></g>`;
   const flag = '<svg viewBox="0 0 100 70"><path d="M2 5h96v60H2z" fill="#1f5fa8"/><path d="M2 5l96 60M98 5L2 65" stroke="#fff" stroke-width="13"/></svg>', knock = `<svg viewBox="-64 -4 128 100"><g transform="rotate(12) translate(-6 0)">${glass(-31, WHISKY[2])}</g><g transform="rotate(-12) translate(6 0)">${glass(31, WHISKY[2])}</g></svg>`;
-  const rows = [['scot', '#scotland', 'Drink with Scotland', 'What time it is there, their sky, and cameras to look in on them.', flag], ['bar', '#bar', 'Bar TV', 'Prop up the tablet: a live camera, the time there and tonight’s bottle.', '<svg viewBox="0 0 100 70"><rect x="4" y="4" width="92" height="50" rx="5" fill="#0d1a20" stroke="#dbe7e8" stroke-width="3"/><path d="M8 50l22-22 14 12 18-22 30 32z" fill="#4d7f6c"/><circle cx="26" cy="18" r="6" fill="#f6bd27"/><path d="M2 64h96" stroke="#c9701a" stroke-width="7"/></svg>'],
+  const rows = [['mind', '#play/mind', 'Mind reader', 'The other way round: you think of a bottle, and a Highland cow works out which.', cowSVG()],
+    ['scot', '#scotland', 'Drink with Scotland', 'What time it is there, their sky, and cameras to look in on them.', flag], ['bar', '#bar', 'Bar TV', 'Prop up the tablet: a live camera, the time there and tonight’s bottle.', '<svg viewBox="0 0 100 70"><rect x="4" y="4" width="92" height="50" rx="5" fill="#0d1a20" stroke="#dbe7e8" stroke-width="3"/><path d="M8 50l22-22 14 12 18-22 30 32z" fill="#4d7f6c"/><circle cx="26" cy="18" r="6" fill="#f6bd27"/><path d="M2 64h96" stroke="#c9701a" stroke-width="7"/></svg>'],
     ['jukebox', '#jukebox', 'Pub jukebox', 'A record for each region. It plays on while you pour.', `<svg viewBox="0 0 100 100"><path d="M14 98V50a36 36 0 0 1 72 0v48z" fill="#8a5a30"/><path d="M22 98V50a28 28 0 0 1 56 0v48" fill="none" stroke="#f6bd27" stroke-width="5"/><circle cx="50" cy="56" r="20" fill="#14110f"/><circle cx="50" cy="56" r="8" fill="#c93a2b"/></svg>`],
     ['cheers', '#cheers', 'Cheers', 'Knock two phones together and they clink.', knock],
     ['night', '#play/night', 'Tasting night', `Everybody scores a few bottles. ${last ? `Last winner: ${esc(winners(last).map(x => x.name).join(' and '))}.` : 'One of them wins.'}`, `<svg viewBox="-64 -4 128 100">${glass(-34, WHISKY[1])}${glass(34, WHISKY[3])}</svg>`],
     ['pick', '#pick', 'Pick for me', 'Tell it the weather and it chooses tonight’s dram.', `<svg viewBox="-32 -4 64 100">${`<path d="${DRAM.in}" fill="${WHISKY[2]}" opacity=".0"/><clipPath id="gin"><path d="${DRAM.in}"/></clipPath><path clip-path="url(#gin)" d="M-40 40H40V90H-40z" fill="${WHISKY[2]}"/><path d="${DRAM.path}" fill="none" stroke="#dbe7e8" stroke-width="2.500"/>`}</svg>`],
     ['roulette', '#play/roulette', 'Bottle roulette', 'Spin the wheel for tonight’s dram, or bet corks on it.', `<svg viewBox="-50 -50 100 100">${['#c93a2b', '#e9a820', '#0f6b74', '#fbfaf4', '#6d4385', '#4f8a3c', '#2e6fb0', '#dd7a2c'].map((c, i) => `<path transform="rotate(${i * 45})" d="M0 0L-17.600-42.500A46 46 0 0 1 17.600-42.500Z" fill="${c}"/>`).join('')}<circle r="46" fill="none" stroke="#dbe7e8" stroke-width="4"/><circle r="12" fill="#8a5a30" stroke="#dbe7e8" stroke-width="3"/><path d="M-8-50H8L0-30z" fill="#f6bd27" stroke="#17313b" stroke-width="2"/></svg>`],
-    ['mind', '#play/mind', 'Mind reader', 'Think of a bottle. A Highland cow works out which.', cowSVG()],
     ['price', '#play/price', 'Dearer or cheaper', 'Two bottles, one price. How long can you keep it up?', two[1] ? `<svg viewBox="0 0 100 100"><path d="M12 50L44 18H88V82H44z" fill="#fbfaf4"/><circle cx="36" cy="50" r="6" fill="#17313b"/><text x="67" y="65" font-size="42" text-anchor="middle" class="lt" fill="#17313b">$</text></svg>` : ''],
     ['pairs', '#play/pairs', 'Pairs', 'Turn the cards and find your bottles two by two.', `<svg viewBox="0 0 80 68">${card(-9, 27)}${card(8, 53)}</svg>`],
     ['school', '#play/school', 'Whisky school', 'Ten questions on distilleries, and on your own shelf.', `<svg viewBox="-36 -66 72 70">${pagoda(0, 0, 1.12, '#fbfaf4', '#c93a2b')}</svg>`]];
   view.innerHTML = `<div class="picker room"><div class="pagehead"><h1>The back room</h1><p class="sub">Games for one, or for the whole table. Each one tells you how to play it.</p></div>
     ${onLedge(inBag(two[0] ? mini(two[0]) : '', -146) + inBag() + inBag(two[1] ? mini(two[1]) : '', 62))}
-    <div class="steps first"><h2>Mystery bottle</h2><p>The app hides one of your bottles and you find out which. Ten questions, and ${ways} to choose from.</p><div class="row-btns"><a class="go" href="#play/mystery">Play</a><a class="alt" href="#play/blind">Blind taste a real pour</a></div>${best('mystery') || best('blind') ? `<p class="tallied">${[best('mystery'), best('blind') && `${best('blind')} with a real pour`].filter(Boolean).join('. ')}.</p>` : ''}</div>
+    <div class="steps first"><h2>Guess the bottle${Date.now() < Date.UTC(2027, 1, 1) ? ' <small class="new">New</small>' : ''}</h2><p>The app hides one of your bottles and you work out which. You get ten questions, out of ${ways} in twelve subjects.</p><div class="row-btns"><a class="go" href="#play/mystery">Play</a><a class="alt" href="#play/blind">Blind taste a real pour</a></div>${best('mystery') || best('blind') ? `<p class="tallied">${[best('mystery'), best('blind') && `${best('blind')} with a real pour`].filter(Boolean).join('. ')}.</p>` : ''}</div>
     <ul class="games">${rows.map(([k, h, n, d, svg]) => `<li><a href="${h}">${svg.replace('<svg', '<svg aria-hidden="true"')}<span><b>${n}</b>${d}${best(k) ? `<em>${best(k)}</em>` : ''}</span></a></li>`).join('')}</ul></div>`;
 }

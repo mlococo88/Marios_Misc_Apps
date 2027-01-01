@@ -240,7 +240,7 @@ input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--whisky)}
 .paper{position:relative;z-index:1;max-width:330px;padding:14px 16px;background:#fbfaf4;color:#12262f;border-radius:3px;font-size:16px;line-height:1.32;rotate:.8deg;box-shadow:0 3px 0 rgba(0,0,0,.2)}
 .paper p+p{margin-top:7px}.paper .more{color:#4a626c;font-size:15px}
 .steps,.asking,.left{max-width:760px;margin:0 auto;padding:20px 20px 0}.steps{display:grid;gap:14px;justify-items:center;text-align:center}.steps p{max-width:46ch}.steps h2,.asking h2,.left h2{font-size:30px;color:var(--gorse)}
-.first{justify-items:start;text-align:left}.steps.first .row-btns{margin-top:4px}
+.first{justify-items:start;text-align:left}.new{display:inline-block;padding:3px 10px 4px;border-radius:6px;background:#fbfaf4;color:#17313b;font:700 15px/1.2 Cabin,"Segoe UI",Roboto,sans-serif;vertical-align:middle}.steps.first .row-btns{margin-top:4px}
 .heard{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 20px;background:#0f242c}.heard p{flex:1;line-height:1.25}.heard b{color:var(--gorse)}
 .pips{display:grid;grid-template-columns:repeat(5,10px);gap:5px;flex:none}.pips b{width:10px;height:10px;border-radius:50%;background:var(--gorse)}.pips .gone{background:none;box-shadow:inset 0 0 0 1.500px #7f989e}
 .asking .row-btns{margin-top:16px}

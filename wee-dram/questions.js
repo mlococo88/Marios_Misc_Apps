@@ -1,4 +1,4 @@
-// Wee Dram: every question that can be asked about a bottle, for the mystery bottle, the blind tasting and the mind reader in games.js.
+// Wee Dram: every question that can be asked about a bottle, for Guess the bottle, the blind tasting and the mind reader in games.js.
 // Answers come from the record of the bottle, from the distillery table, and from the three lists below. Nothing is guessed: what is not known is null.
 'use strict';
 

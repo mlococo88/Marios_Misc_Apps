@@ -180,3 +180,10 @@
 - **What:** Lagavulin Offerman Edition in `HOUSE` is open instead of in its box. `COUNT` 4 brings it to each device once; a bottle he has changed himself since the video stays as he left it. Now 56 open and 36 unopened, 10 of these in their box. The empty one stays with the angels.
 - **Checked:** the count on a device with v=15, one with v=16 and one with the 85; the older games test. **Not checked:** his own devices.
 - **Check case:** the shelf says "92 bottles, 56 awake".
+
+## 2027-01-01 — Mystery bottle is now called Guess the bottle (v=18)   [no engineering calculation]
+- **Why (Mario):** "I dont see the new guessing game in the games tab". It was there, but under its old name, in the same place and with the same picture as before, and Mind reader, the game it is the other side of, was eight rows lower.
+- **What:** the name is "Guess the bottle" on the Games page, in the game and in the rules. A "New" tag stands beside it until February 1, 2027. Mind reader is the first row below it ("The other way round: ..."). **Where:** `playRoom()`, `RULES` and headings in `games.js`, `.new` in `style.css`.
+- **Storage:** nothing changed. In the code, the address (`#play/mystery`) and the stored best score it is still `mystery`.
+- **Checked:** the Games page at 320, 390 and 1480 px and in both looks at 390, the tag gone in February, the older game tests and the rules. **Not checked:** his own devices; whether his phone was still showing an older version is not known.
+- **Check case:** Games says "Guess the bottle" and "New" under the picture. If it says "Mystery bottle", the device still shows an older version: close the app and open it again.
