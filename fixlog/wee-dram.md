@@ -121,3 +121,12 @@
 - **Storage:** `tours` (synced, the earlier day wins) and `seenTo` (this device only) in `wee-dram-v1`. **Version:** `v=11`, now on thirteen lines of `index.html`.
 - **Checked:** with a stand-in for the player, at five sizes and in both looks; two devices exchanging stamps through a pretend GitHub; WebKit; all 136 addresses answer that they may be embedded; the real player answers when asked to report. **Not checked:** the pictures and sound themselves (the video servers cannot be reached from here), and whether an iPhone wants a tap on the player before it makes a sound (the app says so if nothing starts within six seconds).
 - **Check case:** Map, Islay, Ardbeg, Take the tour: the film plays on the card and "Stamp in 9:59" counts down.
+
+## 2026-12-31 — branch: claude/charming-einstein-ifxcyi — roulette with every bottle on the wheel   [no engineering calculation]
+- **Why (Mario, 2026-12-31):** "I want bottle roulette to go through all the bottles I have not just like 10", and "only need to show like several bottles, dont show the full wheel, the majority would be hidden and only show up as the wheel spins".
+- **Where:** `wheel.js`, written anew; its block in `style.css`.
+- **What:** one giant wheel with a place for each bottle on the shelf (85 now) and one cow for about every 28 bottles (3 now). Only the top shows over the bar, four to eight bottles by screen. Nine pieces are in the page; one that goes down on one side comes up on the other as the next bottle. Every bottle passes the pointer at least once in a spin. "Only bottles that are already awake" makes a wheel of the open ones. A bottle that is being saved is on the wheel too, and the app says so when it wins.
+- **Bets** now cover the whole wheel, so what they pay changed: a cow pays 29 for one, and smoky, no smoke, age and the regions pay by how many there are. Rounded down to the half, so the house keeps a little.
+- **Gone:** "Other bottles" (nothing left to swap in) and the ring of lamps. **Version:** `v=12`.
+- **Checked:** five sizes and both looks; all 88 places seen passing; what is announced is what stands under the pointer; even draw; WebKit; longest gap between two frames 16 ms; 13 pictures and 37 MB on a tablet while it turns. **Not checked:** the swipe on a real phone.
+- **Check case:** Games, Bottle roulette: "All 85 of your bottles and 3 cows are on the wheel."
