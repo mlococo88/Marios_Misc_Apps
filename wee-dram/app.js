@@ -165,7 +165,7 @@ function countUp(el) { const m = el.textContent.match(/^(\D*)([\d,.]+)(.*)$/); i
 
 /* ---------- views ---------- */
 const VIEWS = {};
-let here = { v: '', a: '' }, shelfAt = { y: 0, rows: {} }, filter = { q: '', s: 'all' }, eyes;
+let from = '', here = { v: '', a: '' }, shelfAt = { y: 0, rows: {} }, filter = { q: '', s: 'all' }, eyes;
 function parse() { const [v, ...a] = location.hash.slice(1).split('/'); return { v: v || 'shelf', a: decodeURIComponent(a.join('/')) }; }
 function draw() {
   stack = []; rig?.stop(); rig = null; // a pour that was going on ends with its page
@@ -181,7 +181,7 @@ function go() {
   if (n.v === 'add' && n.a === '' && location.hash.startsWith('#add=')) n.v = 'add';
   if (was.v === 'shelf') { shelfAt.y = scrollY; $$('.row').forEach(r => shelfAt.rows[r.dataset.r] = r.scrollLeft); }
   if (/^(load|shelf)=/.test(n.v)) { const code = location.hash.slice(1); history.replaceState(null, '', '#shelf'); here = { v: 'shelf', a: '' }; draw(); takeIn(code); return; }
-  here = n; rig?.stop(); rig = null; if ($('#dlg').open) $('#dlg').close();
+  from = was.v; here = n; rig?.stop(); rig = null; if ($('#dlg').open) $('#dlg').close();
   arrive = was.v !== 'b';
   const swap = () => { draw(); if (here.v === 'shelf') { $$('.row').forEach(r => r.scrollLeft = shelfAt.rows[r.dataset.r] || 0); scrollTo(0, shelfAt.y); sweep(); } else scrollTo(0, 0); };
   const focus = () => { const h = was.v === 'b' && here.v === 'shelf' ? $(`[data-b="${was.a}"]`) : $('h1', view); if (h && was.v) { if (h.tagName === 'H1') h.tabIndex = -1; h.focus({ preventScroll: true }); } teach(); };
@@ -198,7 +198,7 @@ addEventListener('hashchange', go);
 VIEWS.shelf = () => {
   const list = shelf(), c = counts(), open = list.filter(b => b.opened).length, t = tartan(c);
   view.innerHTML = `<div class="mast"${CHAR ? '' : ` style="background-image:url(${t.url});background-size:${t.size}px;image-rendering:pixelated"`}>${LOOKBTN()}<div class="patch"><h1>Wee Dram</h1><p>${list.length ? `${plural(list.length, 'bottle')}, ${open} awake` : 'A shelf for your whisky'}</p></div></div>
-  ${bellsLine()}${list.filter(b => saved(b) && b.until && daysTo(b.until) <= 21).sort((a, b) => a.until < b.until ? -1 : 1).slice(0, 2).map(b => `<a class="due" href="#b/${b.id}"><b>${esc(nameOf(b))}</b> is waiting for ${esc(b.saving)}, ${inDays(b.until)}.</a>`).join('')}${list.length ? `<div class="find"><input type="search" id="q" placeholder="Do I own it?" aria-label="Search your bottles" autocomplete="off" value="${esc(filter.q)}"><select id="st" aria-label="Which bottles to show"><option value="all">All</option><option value="open">Awake</option><option value="sealed">Sleeping</option></select></div><div class="panels"></div>`
+  ${bellsLine()}${list.filter(b => saved(b) && b.until && daysTo(b.until) <= 21).sort((a, b) => a.until < b.until ? -1 : 1).slice(0, 2).map(b => `<a class="due" href="#b/${b.id}"><b>${esc(nameOf(b))}</b> is waiting for ${esc(b.saving)}, ${inDays(b.until)}.</a>`).join('')}${list.length ? `<div class="find"><input type="search" id="q" placeholder="Do I own it?" aria-label="Search your bottles" autocomplete="off" value="${esc(filter.q)}"><select id="st" aria-label="Which bottles to show"><option value="all">All</option><option value="open">Awake</option><option value="sealed">Sleeping</option><option value="done">Finished</option></select></div><div class="panels"></div>`
     : `<div class="none"><h2>The shelf is bare</h2><p>Add your first bottle, or fill the shelf with a dozen examples to see how it works. You can clear the examples in one tap.</p><div class="row-btns" style="justify-content:center"><a class="go" href="#add">Add a bottle</a><button class="alt" id="demo">Show me examples</button></div></div>`}`;
   if (!list.length) { $('#demo').onclick = demo; return; }
   $('#st').value = filter.s;
@@ -206,15 +206,17 @@ VIEWS.shelf = () => {
   panels(); season();
 };
 const plainText = s => String(s).normalize('NFD').replace(/[\u0300-\u036f'’.]/g, '').toLowerCase();
+const finished = () => all().filter(b => b.finished).sort((a, b) => b.finished - a.finished || byName(a, b));
+const angels = (l, h, say) => `<section class="sec heaven">${souls(l)}<h2>${h || 'The angels\' share'}</h2><p>${say || (l.length ? `${plural(l.length, 'bottle')} finished and fondly remembered.` : 'Bottles you finish come here, with wings.')}</p>${l.length ? `<ul>${l.map(b => `<li><a href="#b/${b.id}"><svg class="btl" viewBox="-66 -14 232 274" style="width:104px" aria-hidden="true">${wings()}${bottleArt(b)}</svg>${esc(nameOf(b))}</a></li>`).join('')}</ul>` : ''}</section>`;
 let arrive = true; // bottles are set down one by one, but not when you only step back from one
 function panels() {
   const q = plainText(filter.q).split(/\s+/).filter(Boolean), hit = b => { const t = plainText(`${nameOf(b)} ${b.dist || ''} ${REGIONS[b.region].name}`); return q.every(w => t.includes(w)); };
-  const st = { all: () => 1, open: b => b.opened, sealed }[filter.s];
-  const list = shelf().filter(b => st(b) && hit(b)), want = q.length && wishes().find(hit), el = $('.panels');
+  const st = { all: () => 1, open: b => b.opened, sealed, done: () => 0 }[filter.s];
+  const list = shelf().filter(b => st(b) && hit(b)), gone = filter.s === 'done' || (filter.s === 'all' && q.length) ? finished().filter(hit) : [], want = q.length && wishes().find(hit), el = $('.panels');
   el.innerHTML = Object.keys(REGIONS).map(r => {
     const bs = list.filter(b => b.region === r).sort(byName); if (!bs.length) return '';
     return `<section class="panel${bs.length < 7 ? ' half' : ''}" style="${skyOf(r)}${CHAR ? charPanel(r, bs) : ''}"><header><h2>${REGIONS[r].name}</h2><p>${plural(bs.length, 'bottle')}. ${REGIONS[r].line}</p></header>${sceneSVG(r)}${souls(S.bottles.filter(b => b.finished && !b.gone && !b.wish && b.region === r))}<div class="ledge"></div><div class="dim"></div><ul class="row" data-r="${r}">${bs.map((b, i) => `<li style="--i:${i}"><a class="bt" href="#b/${b.id}" data-b="${b.id}">${bottleSVG(b).replace(/ href="(labels|blob)/, ' data-h="$1')}${S.tagged && worth(b) ? `<em class="tag">${money(worth(b))}</em>` : ''}${saved(b) ? '<em class="tag kept">saved</em>' : ''}<span><b>${esc(b.maker)}</b><i>${esc(b.expr === b.maker ? '' : b.expr)}</i></span></a></li>`).join('')}</ul></section>`;
-  }).join('') || (want ? `<div class="none"><h2>Not yet, but you want it</h2><p>${esc(nameOf(want))} is on your wish list${want.max ? `. You would pay up to ${money(want.max)}` : ''}.</p><a class="go" href="#wishes">Open the wish list</a></div>` : '') || `<div class="none"><h2>No, not that one</h2><p>${q.length ? `Nothing on the shelf matches “${esc(filter.q)}”.` : 'No bottles like that just now.'}</p>${q.length ? `<div class="row-btns" style="justify-content:center"><a class="go" href="#add/${encodeURIComponent(filter.q)}">Add it</a><a class="alt" href="#want/${encodeURIComponent(filter.q)}">Wish for it</a></div>` : ''}</div>`;
+  }).join('') + (gone.length ? `<div class="up">${angels(gone, q.length ? list.length ? 'And with the angels' : 'You have finished that one' : '', q.length ? `${plural(gone.length, 'finished bottle')} ${gone.length === 1 ? 'matches' : 'match'} “${esc(filter.q)}”.` : '')}</div>` : '') || (want ? `<div class="none"><h2>Not yet, but you want it</h2><p>${esc(nameOf(want))} is on your wish list${want.max ? `. You would pay up to ${money(want.max)}` : ''}.</p><a class="go" href="#wishes">Open the wish list</a></div>` : '') || `<div class="none"><h2>No, not that one</h2><p>${q.length ? `Nothing ${filter.s === 'done' ? 'you have finished' : 'on the shelf'} matches “${esc(filter.q)}”.` : 'No bottles like that just now.'}</p>${q.length ? `<div class="row-btns" style="justify-content:center"><a class="go" href="#add/${encodeURIComponent(filter.q)}">Add it</a><a class="alt" href="#want/${encodeURIComponent(filter.q)}">Wish for it</a></div>` : ''}</div>`;
   const half = $$('.half', el); if (half.length % 2) half.at(-1).classList.remove('half'); // no gap beside the last one on wide screens
   gather(); wake(); fillPools(); if (document.body.dataset.time) setSky();
   $$('.panel', el).forEach(p => {
@@ -245,7 +247,7 @@ VIEWS.b = id => {
   const b = get(id); if (!b) { view.innerHTML = `<div class="page pad"><h1>That bottle is not here</h1><p class="sub">It may have been removed on this device.</p><p style="margin-top:18px"><a class="go" href="#shelf">Back to the shelf</a></p></div>`; return; }
   const d = distOf(b), r = REGIONS[b.region], rg = ring(), at = rg.indexOf(b), prev = at >= 0 && rg.length > 1 && rg.at(at - 1), next = prev && rg[(at + 1) % rg.length];
   const step = (x, c, w, p) => x ? `<a class="step ${c}" href="#b/${x.id}" aria-label="${w}: ${esc(nameOf(x))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg></a>` : '';
-  view.innerHTML = `<article class="one"><div class="stagebox" data-r="${b.region}" style="${skyOf(b.region)}${CHAR ? charPanel(b.region, [b]) : ''}">${back(b.finished ? '#ledger' : '#shelf')}${step(prev, 'prev', 'Previous', 'M15 5l-7 7 7 7')}${step(next, 'next', 'Next', 'M9 5l7 7-7 7')}${sceneSVG(b.region)}<svg id="stage" viewBox="0 0 360 380" preserveAspectRatio="xMidYMax meet" role="img" aria-label="${esc(nameOf(b))}"></svg></div>
+  view.innerHTML = `<article class="one"><div class="stagebox" data-r="${b.region}" style="${skyOf(b.region)}${CHAR ? charPanel(b.region, [b]) : ''}">${back(b.finished && from !== 'shelf' ? '#ledger' : '#shelf')}${step(prev, 'prev', 'Previous', 'M15 5l-7 7 7 7')}${step(next, 'next', 'Next', 'M9 5l7 7-7 7')}${sceneSVG(b.region)}<svg id="stage" viewBox="0 0 360 380" preserveAspectRatio="xMidYMax meet" role="img" aria-label="${esc(nameOf(b))}"></svg></div>
   <div class="info"><header><h1>${esc(b.maker)}<small>${esc(b.expr === b.maker ? '' : b.expr)}</small></h1><p class="meta">${[r.name, b.age ? `${b.age} years old` : 'no age given', b.abv ? `${b.abv}%` : ''].filter(Boolean).join(', ')}</p>${d?.say ? `<p class="say">Say it: ${esc(d.say)}</p>` : ''}</header>
   <div class="pourbox" id="pb"></div>
   ${stateOf(b) === 'asleep' ? `<section id="keepfor"><h2>Saving it for</h2><div class="f"><div class="h"><label class="t" for="sv">What</label><input id="sv" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Our anniversary" value="${esc(b.saving)}"></div><div class="h"><label class="t" for="un">When, if there is a day</label><input id="un" type="date" value="${b.until}"></div></div><p class="hint">Pick for me leaves a saved bottle alone, and the shelf reminds you three weeks ahead.</p></section>` : ''}
@@ -519,7 +521,7 @@ VIEWS.pick = () => {
 const HEATS = { poster: ['#dfe8e8', '#f7dfae', '#efbf6a', '#dd9433', '#b5651a', '#7d3d10'], char: ['#2b231e', '#5a3118', '#87481a', '#b8651c', '#e08a2e', '#ffbe63'] };
 VIEWS.ledger = () => {
   const HEAT = HEATS[S.look];
-  const list = shelf(), done = all().filter(b => b.finished).sort((a, b) => b.finished - a.finished || byName(a, b)), c = counts(), t = tartan(c);
+  const list = shelf(), done = finished(), c = counts(), t = tartan(c);
   const ages = list.filter(b => b.age), old = ages.slice().sort((a, b) => b.age - a.age)[0], strong = list.filter(b => b.abv).sort((a, b) => b.abv - a.abv)[0];
   const pours = all().flatMap(b => b.pours.map(p => ({ b, ...p }))).sort((a, b) => b.t - a.t);
   const pals = company(), want = wishes(), demoN = all().filter(b => b.id.startsWith('demo-')).length;
@@ -531,7 +533,7 @@ VIEWS.ledger = () => {
   ` : '<p class="sub">Nothing to count yet. Add a bottle and this page fills itself in.</p>'}
   ${pours.length ? `<section class="sec"><h2>Lately poured</h2><ul class="log">${pours.slice(0, 10).map(p => `<li><span><a href="#b/${p.b.id}">${esc(nameOf(p.b))}</a>${withWhom(p)}</span><span>${day(p.t)}</span></li>`).join('')}</ul>${pals.length ? `<h3>Good company</h3><ul class="log">${pals.slice(0, 8).map(([n, k]) => `<li><span>${esc(n)}</span><span>${plural(k, 'dram')}</span></li>`).join('')}</ul>` : ''}</section>` : ''}
   <section class="sec"><h2>Wish list</h2><p>${want.length ? `${plural(want.length, 'bottle')} to look out for: ${want.slice(0, 3).map(b => esc(nameOf(b)) + (b.max ? ` under ${money(b.max)}` : '')).join(', ')}${want.length > 3 ? ' and more' : ''}.` : 'Bottles you would like to own, each with the most you would pay.'}</p><p style="margin-top:14px"><a class="alt" href="#wishes">Open the wish list</a></p></section>
-  <section class="sec heaven">${souls(done)}<h2>The angels' share</h2><p>${done.length ? `${plural(done.length, 'bottle')} finished and fondly remembered.` : 'Bottles you finish come here, with wings.'}</p>${done.length ? `<ul>${done.map(b => `<li><a href="#b/${b.id}"><svg class="btl" viewBox="-66 -14 232 274" style="width:104px" aria-hidden="true">${wings()}${bottleArt(b)}</svg>${esc(nameOf(b))}</a></li>`).join('')}</ul>` : ''}</section>
+  ${angels(done)}
   <section class="sec"><h2>Your devices</h2><p id="syncsay" role="status">${syncSay()}</p><p style="margin-top:14px"><a class="${G.token && (!G.woe || passing(G.woe)) ? 'alt' : 'go'}" href="#sync">${!G.token ? 'Connect to GitHub' : G.woe && !passing(G.woe) ? 'Mend it' : 'Syncing settings'}</a></p></section>
   <section class="sec"><h2>Copies</h2><p>A backup file holds everything but the photos. ${G.token ? 'GitHub keeps every earlier version too.' : 'Save one now and then.'}${S.saved ? ` Last backup: ${day(S.saved)}.` : ''}</p><div class="row-btns" style="margin-top:14px"><button class="alt" id="save">Save a backup</button><button class="alt" id="send">Send as a link</button><button class="alt" id="load">Load a copy</button></div></section>
   <section class="sec"><h2>Settings</h2><fieldset class="wx looks"><legend>Look</legend>${[['poster', 'Railway poster'], ['char', 'Peat and char']].map(([k, n]) => `<label><input type="radio" name="look" value="${k}"${S.look === k ? ' checked' : ''}><span>${n}</span></label>`).join('')}</fieldset><fieldset class="wx looks"><legend>Sky over the shelf</legend>${[['here', 'As it is here'], ['scot', 'As it is in Scotland']].map(([k, n]) => `<label><input type="radio" name="sky" value="${k}"${S.sky === k ? ' checked' : ''}><span>${n}</span></label>`).join('')}</fieldset><label class="chk"><input type="checkbox" id="snd"${S.sound ? ' checked' : ''}> Sounds</label><label class="chk"><input type="checkbox" id="mv"${S.still ? '' : ' checked'}> Scenery that moves by itself</label>${!calm.matches && (gate || felt) ? `<label class="chk"><input type="checkbox" id="tl"${S.sway ?? felt ? ' checked' : ''}> Feel the device move: tilt to slosh, shake for a pick</label>` : ''}<label class="chk"><input type="checkbox" id="tg"${S.tagged ? ' checked' : ''}> Price tags on the shelf</label><h3 style="margin-top:22px">Try an effect</h3><p>These come by themselves: snow from December to February, fireworks at the New Year, a piper on Burns Night, January 25.</p><div class="row-btns"><button class="alt" data-fx="snow">Snow</button><button class="alt" data-fx="fire">Fireworks</button><button class="alt" data-fx="piper">Piper</button></div>${demoN ? `<p style="margin-top:12px"><button class="alt" id="undemo">Clear the ${demoN} examples</button></p>` : ''}<p style="margin-top:18px"><a href="../">All of Mario's apps</a></p>${CHAR ? '<p class="credit">The landscapes are Photochrom prints from about 1890 to 1900, in the Library of Congress. Several stand in for a region nearby.</p>' : ''}</section></div>`;
@@ -599,11 +601,13 @@ function fromCode(code) {
 // Mario's bottles, the start of the shelf on a device that is not connected to GitHub (same code as load=). The first device to connect puts them in GitHub, and from then on the copy there counts (sync.js).
 // They were counted again in his video of December 31, 2026. Each device takes that count over once (S.count): a bottle he never changed follows the list; one he changed before the video takes only
 // its state from it, and keeps his own notes, prices, ratings and dates; one he changed after the video, or removed, stays as it is. Empty the string to turn it off.
-const HOUSE = '00A01y02A03y04z05a06-07Z08y09a0ay0a-0b_0c-0dy0ea0fy0gy0hZ0ia0jZ0kZ0l_0m-0n-0o-0pa0qa0ry0ry0rz0sa0ta0ua0va0vz0v-0wa0xa0y-0z-10-11z12a13z14z15a16z17z18z19Z1b-1ca1da1ea1fa1ga1h-1i_1ja1ka1la1ma1na1oa1pa1qa1r-1sa1tz1ua1v-1wz1xa1ya1zz20721a22a23-24a25a26a27a28-29-2ea4c-4d-59z5a-5b-5ca5dz5ez5fa5gz5ha5ia5ja5k-5lz5ma5nZ5oA5pA5q-5r-5s-5t-5u-5v-5w-5x-5ya5za60~61a62a63z64y65Z66a67a68a', COUNT = 2, COUNTED = 1798768083000;
+const HOUSE = '00A01y02A03y04z05a06-07Z08y09a0ay0a-0b_0c-0dy0ea0fy0gy0hZ0ia0jZ0kZ0l_0m-0n-0o-0pa0qa0ry0ry0rz0sa0ta0ua0va0vz0v-0wa0xa0y-0z-10-11z12a13z14z15a16z17z18z19Z1b-1ca1da1ea1fa1ga1h-1i_1ja1ka1la1ma1na1oa1pa1qa1r-1sa1tz1ua1v-1wz1xa1ya1zz20721a22a23-24a25a26a27a28-29-2ea4c-4d-59z5a-5b-5ca5dz5ez5fa5gz5hz5ia5ja5k-5lz5ma5nZ5oA5pA5q-5r-5s-5t-5u-5v-5w-5x-5ya5za60~61a62a63z64y65Z66a67a68a', COUNT = 3, COUNTED = 1798768083000;
+const RENAMED = ['Northern Harvest Rye', 'Very Rare', 'Limited Edition Blue Label']; // what three of them were called until he told (COUNT 3)
 function stock() {
   if (!HOUSE || G.token || S.count === COUNT) return; const have = new Map(S.bottles.map(b => [b.id, b])), list = fromCode(HOUSE), now = new Set(list.map(h => h.id)), own = x => !x.gone && !x.wish && !/^(v\d|demo-)/.test(x.id);
   for (const h of list) {
     const b = have.get(h.id) || S.bottles.find(x => own(x) && labelKey(x) === labelKey(h)); h.t = COUNT; // he may have typed in a new one himself
+    if (b?.id === h.id && RENAMED.includes(b.expr)) Object.assign(b, { expr: h.expr, abv: h.abv });
     if (!b) S.bottles.push(h); else if (b.t <= COUNT) Object.assign(b, h);
     else if (b.t < COUNTED && !b.gone) { const is = stateOf(h); if (is !== stateOf(b)) { b.opened = h.opened && (b.opened || 1); b.finished = h.finished; b.t = COUNTED; } if (is !== 'asleep') b.boxed = false; }
   }

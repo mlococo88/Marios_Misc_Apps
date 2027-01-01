@@ -90,7 +90,7 @@ const REAL_LABELS = {
   'crown-royal-xr': [1.101, 0.367, 0.267],
   'crown-royal-crown-royal': [0.868, 0.97],
   'midleton-very-rare-2019': [1.421, 0.866, 0.419],
-  'midleton-very-rare': [0.985, 0.97],
+  'midleton-very-rare-2013': [0.985, 0.97],
   'singleton-glen-ord': [1.113, 0.912, 0.87],
   'caol-ila-25': [1.176, 0.972, 0.776],
   'jameson-distillery-edition': [2.13, 0.945, 0.497],
@@ -113,7 +113,7 @@ const REAL_LABELS = {
   'laphroaig-11-oloroso-sherry-finish': [1.975, 0.939, 0.287],
   'berkshire-bourbon': [1.392, 0.694, 0.133],
   'cathedral-ledge-wheated-bourbon': [2.14, 0.912, 0.39],
-  'jameson-limited-edition-blue-label': [1.9, 0.868, 0.541],
+  'jameson-limited-edition-design': [1.9, 0.868, 0.541],
   'lagavulin-16': [0.803, 0.716, 0.102],
 };
 // the fronts of boxes and tubes: height against width, color of the side, color of the top, and 1 for a tube

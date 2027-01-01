@@ -19,62 +19,58 @@ const mini = b => bottleSVG({ ...b, boxed: false });
 const shake = (el, yes) => { if (el && !calm.matches) el.animate(yes ? [{ transform: 'none' }, { transform: 'translateY(9px) rotate(1deg)' }, { transform: 'none' }, { transform: 'translateY(7px)' }, { transform: 'none' }] : [{ transform: 'none' }, { transform: 'rotate(-7deg)' }, { transform: 'rotate(6deg)' }, { transform: 'rotate(-4deg)' }, { transform: 'none' }], { duration: 460, easing: 'ease-in-out' }); };
 const cheer = () => { play('harp'); navigator.vibrate?.([20, 40, 20]); };
 
-/* ---------- the questions that can be asked about a bottle ----------
-   f gives true, false, or null when the record does not say. ease: how easily a person can answer it, for the mind reader. */
-const GROUPS = { where: 'Where', smoke: 'Smoke', glass: 'In the glass', label: 'Label', name: 'Name', shelf: 'On the shelf' };
-function questions() {
-  const by = (l, k) => l.reduce((m, b) => m.set(k(b), (m.get(k(b)) || 0) + 1), new Map()), list = shelf(), same = by(list, nameOf), makers = by(oneOfEach(list), b => b.maker), has = (v, f) => v == null ? null : f(v), first = b => plainText(b.maker)[0], glass = b => lookOf(b).glass;
-  return [
-    ['where', 1, 'Is it Scotch?', b => !['ireland', 'america', 'world'].includes(b.region)],
-    ...Object.entries({ islay: 'Is it from Islay?', speyside: 'Is it from Speyside?', highland: 'Is it from the Highlands?', island: 'Is it from one of the other islands?', campbeltown: 'Is it from Campbeltown?', lowland: 'Is it from the Lowlands?', blend: 'Is it a Scotch blend?', ireland: 'Is it Irish?', america: 'Is it American?', world: 'Is it from further afield?' }).map(([r, q]) => ['where', 1, q, b => b.region === r]),
-    ['smoke', .85, 'Is there any smoke in it?', b => b.smoke >= 1], ['smoke', .9, 'Is it properly smoky?', b => b.smoke >= 3], ['smoke', .7, 'Is it one of the smokiest you own?', b => b.smoke >= 5],
-    ['glass', .6, 'Is it pale?', b => b.color <= 1], ['glass', .6, 'Is it dark, copper or deeper?', b => b.color >= 4], ['glass', .65, 'Is it on the light side to drink?', b => b.rich <= 2], ['glass', .65, 'Is it a rich one?', b => b.rich >= 4],
-    ['label', .85, 'Does the label give an age?', b => b.age != null], ['label', .8, 'Does it say 12 years or more?', b => (b.age || 0) >= 12], ['label', .7, 'Is it stronger than 43%?', b => has(b.abv, v => v > 43)], ['label', .75, 'Is it 50% or stronger?', b => has(b.abv, v => v >= 50)],
-    ['name', .8, 'Does its name start with A to C?', b => first(b) <= 'c'], ['name', .8, 'Does its name start with A to G?', b => first(b) <= 'g'], ['name', .8, 'Does its name start with A to L?', b => first(b) <= 'l'], ['name', .85, 'Do you own others by the same maker?', b => makers.get(b.maker) > 1],
-    ['shelf', .95, 'Is it awake, so already open?', b => !!b.opened], ['shelf', .9, 'Is it still in its box?', b => !!b.boxed], ['shelf', .85, 'Is it in clear glass?', b => glass(b) === 'clear'], ['shelf', .85, 'Is it in green glass?', b => ['green', 'olive'].includes(glass(b))], ['shelf', .85, 'Do you own more than one of it?', b => same.get(nameOf(b)) > 1],
-    ['shelf', .55, 'Is it worth $60 or more?', b => has(worth(b), v => v >= 60)], ['shelf', .65, 'Is it worth $100 or more?', b => has(worth(b), v => v >= 100)], ['shelf', .6, 'Did you give it four coos or more?', b => b.coos >= 4],
-  ].map(([g, ease, q, f]) => ({ g, ease, q, f }));
-}
-
 /* ---------- the tasting note: only what the record knows, put into words ---------- */
 const LOOKS_LIKE = ['Pale as straw.', 'Light gold.', 'Gold.', 'Amber.', 'Copper.', 'Dark as an old table.'];
 const SMELLS = ['Not a trace of smoke on the nose.', 'A wisp of smoke, if you go looking for it.', 'A little smoke, well behaved.', 'Smoke, and not shy about it.', 'Thick smoke. Somebody has been at the bonfire.', 'Smoke you could stand a spoon in.'];
 const TASTES = ['Thin and clean.', 'Light and brisk on the tongue.', 'Easygoing, neither thin nor heavy.', 'Rounded, with some weight to it.', 'Rich, and it stays a while.', 'Enormous. Nearly a pudding.'];
 function lastClue(b) { const d = distOf(b), own = plainText(`${b.maker} ${b.dist || ''}`).split(' ').filter(w => w.length > 3); if (d?.fact && !own.some(w => plainText(d.fact).includes(w))) return `About where it is made: ${d.fact}`; return b.age ? `The label says ${b.age} years.` : b.abv ? `Bottled at ${b.abv}%.` : `${REGIONS[b.region].line}.`; }
 const NOTES = { // after how many questions each part of the note comes
-  mystery: b => [[0, `${LOOKS_LIKE[b.color]} ${SMELLS[b.smoke]}`], [3, TASTES[b.rich] + (b.tags.length ? ` You once wrote down ${b.tags.slice(0, 3).join(', ').toLowerCase()}.` : '')], [6, lastClue(b)]],
+  mystery: b => [[0, TASTES[b.rich] + (b.tags.length ? ` You once wrote down ${b.tags.slice(0, 3).join(', ').toLowerCase()}.` : '')], [4, `${LOOKS_LIKE[b.color]} ${SMELLS[b.smoke]}`], [7, lastClue(b)]],
   blind: b => [[0, 'Your note is in the glass. Look at it, nose it, take a sip, then ask.'], [5, lastClue(b)]],
 };
 
 /* ---------- mystery bottle, and the same game with a real pour ---------- */
 const round = { mystery: null, blind: null };
-function deal(kind) { const pool = oneOfEach(shelf().filter(b => kind === 'mystery' || b.opened)).sort(byName); round[kind] = { secret: pickOne(pool), pool, total: pool.length, log: [], tab: 'where', step: kind === 'blind' ? 'hand' : 'play', over: '' }; }
+function deal(kind) { const pool = oneOfEach(shelf().filter(b => kind === 'mystery' || b.opened)).sort(byName); round[kind] = { secret: pickOne(pool), pool, total: pool.length, log: [], asked: [], find: '', tab: 'where', step: kind === 'blind' ? 'hand' : 'play', over: '' }; }
 function mystery(kind) {
   const enough = oneOfEach(shelf().filter(b => kind === 'mystery' || b.opened)).length; if (enough < 4) return tooFew(kind === 'blind' ? 'Blind tasting' : 'Mystery bottle', kind === 'blind' ? 'This needs four bottles that are awake.' : 'This needs four different bottles on the shelf.');
   const G = round[kind]; if (!G || !G.pool.every(b => get(b.id)) || !get(G.secret.id)) deal(kind); const g = round[kind];
   if (g.step !== 'play') return blindSetup(g);
-  const Q = questions(), used = () => g.log.length, again = () => { deal(kind); mystery(kind); scrollTo(0, 0); $('h1', view).focus({ preventScroll: true }); };
+  const Q = questions(), used = () => g.log.filter(l => !l.free).length, again = () => { deal(kind); mystery(kind); scrollTo(0, 0); $('h1', view).focus({ preventScroll: true }); };
   view.innerHTML = `<div class="picker game guess">${top_(kind === 'blind' ? 'Blind tasting' : 'Mystery bottle', '', kind)}
     ${onLedge(`<div class="bag">${bagSVG()}</div><div class="paper"></div>`)}
-    <div class="heard"><p role="status"></p><i class="pips" aria-hidden="true"></i></div>
+    <div class="heard"><p role="status"></p><button class="jump"><i class="pips" aria-hidden="true"></i><span></span></button></div>
     <section class="asking"></section><section class="left"></section></div>`;
-  const bag = $('.bag'), said = $('.heard p'), asking = $('.asking'), left = $('.left');
+  const bag = $('.bag'), said = $('.heard p'), asking = $('.asking'), left = $('.left'), jump = $('.jump');
+  jump.onclick = () => { const at = innerWidth < 1000 && left.getBoundingClientRect().top < innerHeight * .5 ? asking : left; scrollTo({ top: Math.max(0, at.getBoundingClientRect().top + scrollY - 66), behavior: calm.matches ? 'auto' : 'smooth' }); }; // to the bottles, and back to the questions
+  const row = q => `<button data-q="${q.i}">${q.q}</button>`;
+  const listed = open => { // the questions of one subject: those that belong together share their first words
+    const l = open.filter(q => q.g === g.tab), groups = [...new Set(l.map(q => q.stem || q))];
+    return groups.map(s => s.q ? row(s) : `<div class="stem" role="group" aria-label="${esc(s.replace('…', 'blank'))}"><p>${s}</p>${l.filter(q => q.stem === s).map(q => `<button data-q="${q.i}" aria-label="${esc(q.q)}">${esc(q.opt)}</button>`).join('')}</div>`).join('');
+  };
+  const fill = open => { const box = $('.qs', asking), { hits, near } = findQuestions(open, g.find), typed = !!wordsOf(g.find).length; $('.tabs', asking).hidden = typed;
+    $('.found', asking).textContent = !typed ? '' : !hits.length ? 'No question about that. Try another word, or clear the box and pick a subject.' : near ? 'Nothing exactly like that. These come closest:' : `${plural(hits.length, 'question')} about that.`;
+    box.innerHTML = typed ? hits.slice(0, 30).map(row).join('') : listed(open); $$('[data-q]', box).forEach(x => x.onclick = () => put(Q[x.dataset.q])); };
   const paper = () => { const shown = NOTES[kind](g.secret).filter(([n]) => n <= used() || g.over), next = NOTES[kind](g.secret).find(([n]) => n > used()); $('.paper').innerHTML = shown.map(([, t]) => `<p>${esc(t)}</p>`).join('') + (next && !g.over ? `<p class="more">More after ${plural(next[0] - used(), 'more question').replace('1 more', 'one more')}.</p>` : ''); };
   const paint = text => {
     const n = used(), last = n >= LIMIT; paper();
     said.innerHTML = text || (n || g.over ? '' : `It could be any of ${g.pool.length} bottles. You have ten questions.`); $('.pips').innerHTML = Array.from({ length: LIMIT }, (_, i) => `<b class="${i < n ? 'gone' : ''}"></b>`).join('');
+    $('span', jump).textContent = `${g.pool.length} left`; jump.setAttribute('aria-label', `${plural(Math.max(0, LIMIT - n), 'question')} left, ${plural(g.pool.length, 'bottle')} in the running. Go there.`); jump.hidden = !!g.over;
     if (g.over) return ending();
-    const open = Q.map((q, i) => ({ ...q, i, a: q.f(g.pool[0]) })).filter(q => g.pool.some(b => q.f(b) !== q.a)); if (!open.some(q => q.g === g.tab)) g.tab = open[0]?.g || g.tab;
+    const open = Q.filter(q => !g.asked.includes(q.q) && g.pool.some(b => q.f(b) !== q.f(g.pool[0]))), many = k => open.filter(q => q.g === k).length; if (!open.some(q => q.g === g.tab)) g.tab = open[0]?.g || g.tab;
     asking.innerHTML = last ? `<h2>Out of questions</h2><p>One guess left. Tap the bottle you think it is.</p>` : !open.length ? `<h2>${g.pool.length === 1 ? 'Only one is left' : 'No question splits these'}</h2><p>${g.pool.length === 1 ? 'Tap it to lift the bag.' : 'Tap the one you think it is.'}</p>`
-      : `<fieldset class="wx tabs"><legend>Ask about it</legend>${Object.entries(GROUPS).map(([k, t]) => `<label><input type="radio" name="tab" value="${k}"${k === g.tab ? ' checked' : ''}${open.some(q => q.g === k) ? '' : ' disabled'}><span>${t}</span></label>`).join('')}</fieldset><div class="qs">${open.filter(q => q.g === g.tab).map(q => `<button data-q="${q.i}">${q.q}</button>`).join('')}</div>`;
+      : `<h2>Ask about it</h2><p>${plural(open.length, 'question')} can still tell them apart. Pick a subject, or look for a word.</p><input type="search" id="ask" aria-label="Look for a question" placeholder="sherry, label, 18 years" autocomplete="off" enterkeyhint="search" value="${esc(g.find)}"><p class="found" role="status"></p>
+        <fieldset class="wx tabs" aria-label="Subject">${Object.entries(GROUPS).map(([k, t]) => `<label><input type="radio" name="tab" value="${k}"${k === g.tab ? ' checked' : ''}${many(k) ? '' : ' disabled'}><span>${t}<small>${many(k) || 'none'}</small></span></label>`).join('')}</fieldset><div class="qs"></div>`;
+    if ($('#ask')) { fill(open); $('#ask').oninput = e => { g.find = e.target.value; fill(open); }; $('#ask').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); }; }
     left.innerHTML = `<h2>${g.pool.length === 1 ? 'It must be this one' : `Still ${g.pool.length} in the running`}</h2><p>${g.pool.length === 1 ? '' : 'Tap one to guess. A wrong guess costs a question.'}</p><div class="lot">${g.pool.map(b => `<button data-g="${b.id}" aria-label="Guess ${esc(nameOf(b))}">${mini(b)}<span>${esc(nameOf(b))}</span></button>`).join('')}</div>${n ? `<details><summary>What you know so far</summary><ol class="log">${g.log.map(l => `<li>${esc(l.q)}<b>${l.a}</b></li>`).join('')}</ol></details>` : ''}`;
-    $$('[name=tab]').forEach(x => x.onchange = () => { g.tab = x.value; paint(said.innerHTML); $('[name=tab]:checked').focus({ preventScroll: true }); });
-    $$('[data-q]').forEach(x => x.onclick = () => put(Q[x.dataset.q])); $$('[data-g]').forEach(x => x.onclick = () => guess(get(x.dataset.g)));
+    $$('[name=tab]').forEach(x => x.onchange = () => { g.tab = x.value; fill(open); });
+    $$('[data-g]').forEach(x => x.onclick = () => guess(get(x.dataset.g)));
   };
   let busy = false;
   const drop = (gone, then) => { const els = $$('.lot button').filter(x => gone.has(x.dataset.g)); if (calm.matches || !els.length || !els[0].animate) return then(); busy = true; const on = els.filter(x => x.getBoundingClientRect().top < innerHeight).slice(0, 40); els.forEach(x => on.includes(x) || (x.style.opacity = 0)); on.forEach((x, i) => x.animate([{ transform: 'none', opacity: 1 }, { transform: `translateY(60px) rotate(${i % 2 ? 24 : -24}deg)`, opacity: 0 }], { duration: 300, delay: i % 8 * 18, easing: 'ease-in', fill: 'both' })); setTimeout(() => { busy = false; if (left.isConnected) then(); }, 450); };
-  const put = q => { if (busy) return; const a = q.f(g.secret), gone = new Set(g.pool.filter(b => q.f(b) !== a).map(b => b.id)); g.pool = g.pool.filter(b => !gone.has(b.id)); g.log.push({ q: q.q, a: a == null ? 'Not known' : a ? 'Yes' : 'No' }); play(a ? 'clink' : 'tick'); shake(bag, a);
-    const text = `${q.q} <b>${a == null ? 'The record does not say.' : a ? 'Yes.' : 'No.'}</b> That rules out ${gone.size}.`; said.innerHTML = text; drop(gone, () => { paint(text); $('.qs button, .lot button')?.focus({ preventScroll: true }); }); };
+  const put = q => { if (busy) return; const a = q.f(g.secret); g.asked.push(q.q); g.find = ''; if (a == null) { g.log.push({ q: q.q, a: 'Not known', free: true }); play('tick'); paint(`${q.q} <b>The record does not say.</b> That one is free.`); return; }
+    const gone = new Set(g.pool.filter(b => q.f(b) !== a).map(b => b.id)); g.pool = g.pool.filter(b => !gone.has(b.id)); g.log.push({ q: q.q, a: a ? 'Yes' : 'No' }); play(a ? 'clink' : 'tick'); shake(bag, a);
+    const text = `${q.q} <b>${a ? 'Yes.' : 'No.'}</b> That rules out ${gone.size}.`; said.innerHTML = text; drop(gone, () => { paint(text); $('.tabs input:checked, .lot button')?.focus({ preventScroll: true }); }); };
   const guess = b => { if (busy) return; const spare = used() < LIMIT, sure = () => { $('#dlg').close(); if (nameOf(b) === nameOf(g.secret)) { g.over = 'won'; g.used = used() + (g.pool.length > 1 || !g.log.length ? 1 : 0); g.better = keepBest(kind, g.used, true); return paint(g.pool.length > 1 ? '<b>Yes!</b>' : '<b>That was it.</b>'); }
       shake(bag, false); play('tick'); if (!spare) { g.over = 'lost'; return paint('<b>No.</b> That was the last guess.'); }
       g.log.push({ q: `Is it ${nameOf(b)}?`, a: 'No' }); g.pool = g.pool.filter(x => x !== b); const text = `<b>No.</b> It is not ${esc(nameOf(b))}.`; said.innerHTML = text; drop(new Set([b.id]), () => paint(text)); };
@@ -82,7 +78,7 @@ function mystery(kind) {
     ask(`<div class="sure">${mini(b)}<div><h2>Is it ${esc(nameOf(b))}?</h2><p>${spare ? 'If it is not, that costs a question.' : 'This is your last guess.'}</p><div class="row-btns"><button class="go" id="yes">Lift the bag</button><button class="plain" data-x>Not yet</button></div></div></div>`, d => $('#yes', d).onclick = sure); };
   const ending = () => {
     const b = g.secret, won = g.over === 'won', still = g.shown; g.shown = true; left.innerHTML = '';
-    asking.innerHTML = `<h2>${esc(nameOf(b))}</h2><p>${won ? `You had it in ${plural(g.used, 'question')}.${g.better ? ' That is your best yet.' : ''}` : 'It got away this time.'}</p><div class="row-btns"><button class="go" id="again">${kind === 'blind' ? 'Pour another' : 'Play again'}</button><a class="alt" href="#b/${b.id}">See the bottle</a></div>`;
+    asking.innerHTML = `<h2>${esc(nameOf(b))}</h2><p>${won ? `You had it in ${plural(g.used, 'question')}.${g.better ? ' That is your best yet.' : ''}` : 'It got away this time.'}</p><div class="row-btns"><button class="go" id="again">${kind === 'blind' ? 'Pour another' : 'Play again'}</button><a class="alt" href="#b/${b.id}">See the bottle</a></div>${kind === 'mystery' ? '<p class="swap"><a href="#play/mind">Swap places: you think of one, the cow guesses</a></p>' : ''}`;
     $('#again').onclick = again; bag.insertAdjacentHTML('afterbegin', `<div class="was">${mini(b)}</div>`); const cover = bag.lastElementChild, bare = () => { cover.remove(); bag.firstElementChild.className = ''; }; if (still) return bare();
     if (won) cheer(); else play('coo'); scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); if (calm.matches) return bare(); cover.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(8px) scaleY(.96)', offset: .2 }, { transform: 'translateY(-300px) rotate(9deg)', opacity: 0 }], { duration: 900, easing: 'ease-in-out', fill: 'forwards' }).finished.then(bare, () => {}); };
   paint();
@@ -100,7 +96,7 @@ function blindSetup(g) {
 let mind = null;
 function mindReader() {
   const lot = oneOfEach(shelf()); if (lot.length < 4) return tooFew('Mind reader', 'This needs four different bottles on the shelf.');
-  const Q = questions(); mind ??= { w: new Map(lot.map(b => [b.id, 1])), asked: [], n: 0, step: 'think' }; const m = mind;
+  const Q = questions().filter(q => q.ease); mind ??= { w: new Map(lot.map(b => [b.id, 1])), asked: [], n: 0, step: 'think' }; const m = mind;
   const odds = () => { const l = lot.map(b => ({ b, p: m.w.get(b.id) || 0 })), t = l.reduce((s, x) => s + x.p, 0) || 1; return l.map(x => ({ b: x.b, p: x.p / t })).sort((x, y) => y.p - x.p); };
   const nextQ = () => { const o = odds(); let top = -1, pick = null; for (const q of Q) if (!m.asked.includes(q.q)) { let y = 0, k = 0; for (const { b, p } of o) { const a = q.f(b); if (a == null) k += p; else if (a) y += p; } const s = (1 - k) * q.ease * (1 - Math.abs(2 * y / Math.max(1e-9, 1 - k) - 1)) * (m.n ? 1 : .7 + Math.random() * .3); if (s > top) { top = s; pick = q; } } return top > .02 ? pick : null; };
   const move = () => { const o = odds(); m.now = null; if (!o[0].p) { m.step = 'lost'; } else if (o[0].p > .8 || m.n >= LIMIT || !(m.now = nextQ())) { m.step = 'guess'; m.is = o[0].b; } else m.step = 'ask'; };
@@ -111,7 +107,7 @@ function mindReader() {
     const btn = { think: '<button class="go" data-do="go">I have one in mind</button>', ask: '<button class="go" data-a="1">Yes</button><button class="go" data-a="0">No</button><button class="alt" data-a="">Not sure</button>', guess: '<button class="go" data-v="1">Yes, that is it</button><button class="alt" data-v="">No</button>' }[m.step] || '<button class="go" data-do="new">Play again</button>';
     if (!moved) view.innerHTML = `<div class="picker game">${top_('Mind reader', '', 'mind')}${onLedge(`<div class="cud">${cowSVG()}</div><div class="bubble" role="status"></div>`)}<div class="steps"></div></div>`;
     $('.bubble').innerHTML = `<p>${say}</p>`; $('.cud .btl')?.remove(); if ((m.step === 'guess' || m.step === 'won') && m.is) $('.cud').insertAdjacentHTML('beforeend', mini(m.is));
-    $('.steps').innerHTML = `<div class="answers">${btn}</div><p>${m.step === 'ask' ? `Question ${m.n + 1} of ten.` : m.step === 'guess' ? `A guess, after ${plural(m.n, 'question')}.` : m.step === 'lost' ? `That is ${times(S.best.mind)} you have stumped the cow.` : m.step === 'won' ? `It took ${plural(m.n, 'question')}.` : ''}</p>`;
+    $('.steps').innerHTML = `<div class="answers">${btn}</div><p>${m.step === 'ask' ? `Question ${m.n + 1} of ten.` : m.step === 'guess' ? `A guess, after ${plural(m.n, 'question')}.` : m.step === 'lost' ? `That is ${times(S.best.mind)} you have stumped the cow.` : m.step === 'won' ? `It took ${plural(m.n, 'question')}.` : ''}</p>${['think', 'won', 'lost'].includes(m.step) ? '<p class="swap"><a href="#play/mystery">Swap places: the app hides one, you guess</a></p>' : ''}`;
     if (moved) { shake($('.cow'), m.step !== 'lost'); if (m.step !== 'won' && m.step !== 'lost') play('tick'); $('.answers button').focus({ preventScroll: true }); }
     $$('[data-a]').forEach(x => x.onclick = () => reply(x.dataset.a === '' ? null : x.dataset.a === '1')); $$('[data-v]').forEach(x => x.onclick = () => verdict(!!x.dataset.v));
     const d = $('[data-do]'); if (d) d.onclick = () => { if (d.dataset.do === 'new') { mind = null; return mindReader(); } move(); show(true); };
@@ -240,16 +236,17 @@ function verdictOf(n) {
    goal; parts: [title or '', steps in order]; score; tips */
 const RULES = {
   mystery: { goal: 'One of your bottles is hidden in the bag. Find out which before your ten questions run out.', parts: [['', [
-      'Read the note beside the bag. It tells you the color and the smoke of the hidden bottle. A second line comes after three questions, and a third after six.',
-      'Pick a subject, such as Where or Smoke, then tap a question. The app answers yes or no, and the bottles that do not fit fall away below.',
+      'Pick a subject, such as Where, Casks or Looks, then tap a question. Or type a word, such as sherry, and the app finds the questions about it.',
+      'The app answers yes or no, and the bottles that do not fit fall away below. If the record does not say, the question is free.',
+      'The note beside the bag says how it tastes. A second line comes after four questions, and a third after seven.',
       'When you think you know, tap that bottle and lift the bag.',
       'After ten questions you have one guess left.']]],
     score: 'The fewer questions, the better. A wrong guess counts as a question, and so does a right guess made while other bottles are still in the running. Your best is kept.',
-    tips: ['Start with questions that cut the number of bottles in half, such as “Is it Scotch?”', 'Every bottle on the shelf can be in the bag, asleep or awake. Three of the same count as one.'] },
+    tips: ['Start with questions that cut the number of bottles in half, such as “Is it Scotch?”', 'You only see questions that can still tell your bottles apart, so none is wasted.', 'Tap the number at the top to jump to the bottles, and again to come back.', 'Every bottle on the shelf can be in the bag, asleep or awake. Three of the same count as one.'] },
   blind: { goal: 'The mystery bottle with real whisky. Somebody pours you one of your open bottles in secret, and you work out which it is.', parts: [['You need a glass and one other person', [
       'Hand them the phone and look the other way. The app tells them which bottle to pour.',
       'They pour a small one, put the bottle back, tap “Poured”, and give you the glass and the phone together.',
-      'Look at it, smell it and taste it. Then ask the app up to ten yes or no questions. Each answer takes away the bottles that do not fit.',
+      'Look at it, smell it and taste it. Then ask the app up to ten yes or no questions: pick a subject, or type a word. Each answer takes away the bottles that do not fit.',
       'Tap the bottle you think it is. After ten questions you have one guess left.']]],
     score: 'The fewer questions, the better. A wrong guess counts as a question. Your best is kept, separately from the Mystery bottle.',
     tips: ['Only bottles that are awake take part, so the pourer never has to open a new one.', 'Stuck? After five questions the app gives you a written clue as well.'] },
@@ -335,7 +332,7 @@ const GAMES = { mystery: () => mystery('mystery'), blind: () => mystery('blind')
 function playRoom(a) {
   if (GAMES[a]) return GAMES[a](); if (a.startsWith('night')) return night(a.slice(6));
   const list = oneOfEach(shelf()), two = shuffle(list).slice(0, 2), t = tartan(counts()), card = (r, x) => `<g transform="translate(${x} 34) rotate(${r})"><rect x="-19" y="-28" width="38" height="56" rx="5" fill="#fbfaf4"/><rect x="-15" y="-24" width="30" height="48" rx="3" fill="${x < 40 ? '#c93a2b' : '#2e6fb0'}"/><path d="M-15-8h30M-15 8h30M-5-24v48M6-24v48" stroke="#f6bd27" stroke-width="2.500"/></g>`;
-  const last = nights().find(n => n.step === 'over'), glass = (x, c) => `<g transform="translate(${x} 0)"><clipPath id="n${x}"><path d="${DRAM.in}"/></clipPath><path clip-path="url(#n${x})" d="M-40 40H40V90H-40z" fill="${c}"/><path d="${DRAM.path}" fill="none" stroke="#dbe7e8" stroke-width="3"/></g>`;
+  const ways = Math.max(40, Math.floor(questions().filter(q => list.some(b => q.f(b) !== q.f(list[0]))).length / 10) * 10), last = nights().find(n => n.step === 'over'), glass = (x, c) => `<g transform="translate(${x} 0)"><clipPath id="n${x}"><path d="${DRAM.in}"/></clipPath><path clip-path="url(#n${x})" d="M-40 40H40V90H-40z" fill="${c}"/><path d="${DRAM.path}" fill="none" stroke="#dbe7e8" stroke-width="3"/></g>`;
   const flag = '<svg viewBox="0 0 100 70"><path d="M2 5h96v60H2z" fill="#1f5fa8"/><path d="M2 5l96 60M98 5L2 65" stroke="#fff" stroke-width="13"/></svg>', knock = `<svg viewBox="-64 -4 128 100"><g transform="rotate(12) translate(-6 0)">${glass(-31, WHISKY[2])}</g><g transform="rotate(-12) translate(6 0)">${glass(31, WHISKY[2])}</g></svg>`;
   const rows = [['scot', '#scotland', 'Drink with Scotland', 'What time it is there, their sky, and cameras to look in on them.', flag], ['bar', '#bar', 'Bar TV', 'Prop up the tablet: a live camera, the time there and tonight’s bottle.', '<svg viewBox="0 0 100 70"><rect x="4" y="4" width="92" height="50" rx="5" fill="#0d1a20" stroke="#dbe7e8" stroke-width="3"/><path d="M8 50l22-22 14 12 18-22 30 32z" fill="#4d7f6c"/><circle cx="26" cy="18" r="6" fill="#f6bd27"/><path d="M2 64h96" stroke="#c9701a" stroke-width="7"/></svg>'],
     ['jukebox', '#jukebox', 'Pub jukebox', 'A record for each region. It plays on while you pour.', `<svg viewBox="0 0 100 100"><path d="M14 98V50a36 36 0 0 1 72 0v48z" fill="#8a5a30"/><path d="M22 98V50a28 28 0 0 1 56 0v48" fill="none" stroke="#f6bd27" stroke-width="5"/><circle cx="50" cy="56" r="20" fill="#14110f"/><circle cx="50" cy="56" r="8" fill="#c93a2b"/></svg>`],
@@ -349,6 +346,6 @@ function playRoom(a) {
     ['school', '#play/school', 'Whisky school', 'Ten questions on distilleries, and on your own shelf.', `<svg viewBox="-36 -66 72 70">${pagoda(0, 0, 1.12, '#fbfaf4', '#c93a2b')}</svg>`]];
   view.innerHTML = `<div class="picker room"><div class="pagehead"><h1>The back room</h1><p class="sub">Games for one, or for the whole table. Each one tells you how to play it.</p></div>
     ${onLedge(inBag(two[0] ? mini(two[0]) : '', -146) + inBag() + inBag(two[1] ? mini(two[1]) : '', 62))}
-    <div class="steps first"><h2>Mystery bottle</h2><p>One of your bottles is in the bag. You get a tasting note and ten questions to work out which.</p><div class="row-btns"><a class="go" href="#play/mystery">Play</a><a class="alt" href="#play/blind">Blind taste a real pour</a></div>${best('mystery') || best('blind') ? `<p class="tallied">${[best('mystery'), best('blind') && `${best('blind')} with a real pour`].filter(Boolean).join('. ')}.</p>` : ''}</div>
+    <div class="steps first"><h2>Mystery bottle</h2><p>The app hides one of your bottles and you find out which. Ten questions, and ${ways} to choose from.</p><div class="row-btns"><a class="go" href="#play/mystery">Play</a><a class="alt" href="#play/blind">Blind taste a real pour</a></div>${best('mystery') || best('blind') ? `<p class="tallied">${[best('mystery'), best('blind') && `${best('blind')} with a real pour`].filter(Boolean).join('. ')}.</p>` : ''}</div>
     <ul class="games">${rows.map(([k, h, n, d, svg]) => `<li><a href="${h}">${svg.replace('<svg', '<svg aria-hidden="true"')}<span><b>${n}</b>${d}${best(k) ? `<em>${best(k)}</em>` : ''}</span></a></li>`).join('')}</ul></div>`;
 }

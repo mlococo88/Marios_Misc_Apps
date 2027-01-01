@@ -394,9 +394,9 @@ Macallan|Edition No. 3||48.3|Macallan|||4|broad clear f2b21a 4a2c0a 2a2a2a|250
 Macallan|Quest||40|Macallan||3|2|broad clear efeae0 24406a 24406a|85
 Crown Royal|XR||40|@world|0|3|4|dumpy clear 3a160c ecd9b0 e8ecec|130
 Crown Royal|Crown Royal||40|@world|0|2|2|dumpy clear 2a1a78 e6d36a d8b25a|28
-Crown Royal|Northern Harvest Rye||45|@world|0|3|3|dumpy clear f3efe4 4a3a24 c9a24a|32
+Crown Royal|Reserve||40|@world|0|3|3|dumpy clear f3efe4 4a3a24 c9a24a|50
 Midleton|Very Rare 2019||40|@ireland|0|3|2||260
-Midleton|Very Rare||40|@ireland|0|3|3||260
+Midleton|Very Rare 2013||40|@ireland|0|3|3||600
 Singleton|Glen Ord||40|Glen Ord|||2|round green 24507a f3efe2 1f3a3a|50
 Caol Ila|25|25|43|Caol Ila||3|2|broad olive 2a2b30 efe0a8 2a2b30|400
 Jameson|Distillery Edition||40|@ireland|0|3|3|round clear f1ecdc 1f1f1f c9a24a|75
@@ -420,7 +420,8 @@ Ardbeg|Dolce||47.8|Ardbeg||4|3|bulge green 15161a f2f2ee 15161a|110
 Laphroaig|11 Oloroso Sherry Finish|11|48|Laphroaig||4|4||70
 Berkshire|Bourbon||43|@america|0|3|3|round clear f7f5ef 1d1d2a 1a1a1a|45
 Cathedral Ledge|Wheated Bourbon||50|@america|0|3|3|tall clear 1c1d22 f2f2f2 1c1d22|65
-Jameson|Limited Edition Blue Label||40|@ireland|0|1|1|round green 1c4fa8 ffffff b3202a|30
+Jameson|Limited Edition Design||40|@ireland|0|1|1|round green 1c4fa8 ffffff b3202a|30
+Crown Royal|Northern Harvest Rye||45|@world|0|3|3|dumpy clear f3efe4 4a3a24 c9a24a|32
 `.trim().split('\n').map((l, i) => {
   const [maker, expr, age, abv, place, smoke, rich, color, look, usd] = l.split('|');
   const d = place[0] === '@' ? null : DISTILLERIES.find(d => d.name === place);
