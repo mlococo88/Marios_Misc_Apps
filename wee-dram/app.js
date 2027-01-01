@@ -35,7 +35,7 @@ function clean(b) {
 }
 const cleanTours = o => Object.fromEntries(Object.entries(o || {}).filter(([k, t]) => DISTILLERIES.some(d => d.name === k) && t > 0).map(([k, t]) => [k, +t]));
 function read() {
-  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && Array.isArray(j.bottles)) return { v: 1, bottles: j.bottles.map(clean), nights: (Array.isArray(j.nights) ? j.nights : []).map(cleanNight), look: j.look === 'char' ? 'char' : 'poster', still: !!j.still, sky: j.sky === 'scot' ? 'scot' : 'here', sound: j.sound !== false, tagged: !!j.tagged, best: Object.fromEntries(Object.entries(j.best || {}).filter(([k, v]) => /^\w{1,12}$/.test(k) && v > 0).map(([k, v]) => [k, +v])), tours: cleanTours(j.tours), seenTo: Object.fromEntries(Object.entries(j.seenTo || {}).filter(([k, v]) => TOURS[k] && Array.isArray(v) && v.length === 2 && v.every(x => x >= 0)).map(([k, v]) => [k, v.map(Number)])), sway: typeof j.sway === 'boolean' ? j.sway : null, taught: Object.fromEntries(Object.keys(j.taught || {}).filter(k => RULES[k]).map(k => [k, 1])), saved: +j.saved || 0 }; } catch {}
+  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && Array.isArray(j.bottles)) return { v: 1, bottles: j.bottles.map(clean), nights: (Array.isArray(j.nights) ? j.nights : []).map(cleanNight), look: j.look === 'char' ? 'char' : 'poster', still: !!j.still, sky: j.sky === 'scot' ? 'scot' : 'here', sound: j.sound !== false, tagged: !!j.tagged, best: Object.fromEntries(Object.entries(j.best || {}).filter(([k, v]) => /^\w{1,12}$/.test(k) && v > 0).map(([k, v]) => [k, +v])), tours: cleanTours(j.tours), seenTo: Object.fromEntries(Object.entries(j.seenTo || {}).filter(([k, v]) => TOURS[k] && Array.isArray(v) && v.length === 2 && v.every(x => x >= 0)).map(([k, v]) => [k, v.map(Number)])), sway: typeof j.sway === 'boolean' ? j.sway : null, taught: Object.fromEntries(Object.keys(j.taught || {}).filter(k => RULES[k]).map(k => [k, 1])), saved: +j.saved || 0, count: +j.count || 0 }; } catch {}
   return { v: 1, bottles: [], nights: [], look: 'poster', sound: true, best: {}, tours: {}, seenTo: {}, taught: {}, saved: 0 };
 }
 let S = read();
@@ -336,7 +336,7 @@ function pourRig(b) {
     b.finished = 0; b.opened = v === 'awake' ? b.opened || 1 : 0; touch(b); again(); };
   function panel() {
     worthSay(b); const on = document.activeElement, held = pb.contains(on) && (on.name === 'state' ? '[name=state]:checked' : '#act'), is = stateOf(b), lastly = b.pours.at(-1);
-    const [act, label, say] = is === 'angels' ? [null, '', `Finished ${day(b.finished)}. The angels have it now.`] : b.boxed ? [unbox, 'Take it out of the box', 'Still in its box.'] : is === 'asleep' ? [cork, 'Pull the cork', 'Fast asleep. Nobody has opened it yet.'] : glass ? [drink, 'Drink it', 'A 1.5 oz dram, poured.'] : [pour, 'Pour a dram', lastly ? `Last poured ${day(lastly.t)}.` : 'Awake, and good company.'];
+    const [act, label, say] = is === 'angels' ? [null, '', b.finished > 1 ? `Finished ${day(b.finished)}. The angels have it now.` : 'Empty. Nobody wrote down the day, and the angels have it now.'] : b.boxed ? [unbox, 'Take it out of the box', 'Still in its box.'] : is === 'asleep' ? [cork, 'Pull the cork', 'Fast asleep. Nobody has opened it yet.'] : glass ? [drink, 'Drink it', 'A 1.5 oz dram, poured.'] : [pour, 'Pour a dram', lastly ? `Last poured ${day(lastly.t)}.` : 'Awake, and good company.'];
     pb.innerHTML = `${act ? `<button class="go" id="act">${label}</button>` : ''}<p>${say}${glass ? ' <button class="plain" id="undo">Pour it back</button>' : ''}</p>${glass && entry ? `<div class="f"><div><label class="t" for="with">Sharing it with</label><input id="with" list="pals" maxlength="120" autocomplete="off" enterkeyhint="done" placeholder="Nobody, or a few names" value="${esc(entry.w)}"><datalist id="pals">${company().map(([n]) => `<option value="${esc(n)}">`).join('')}</datalist></div></div>` : ''}${stateBox(is)}`;
     if (act) $('#act').onclick = () => { watch(); act(); }; if ($('#with')) { $('#with').onchange = e => { entry.w = str(e.target.value.trim(), 120); touch(b); drams(b); }; $('#with').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); }; } drams(b); if (glass) $('#undo').onclick = undo; $$('[name=state]', pb).forEach(x => x.onchange = () => become(x.value)); if (held) $(held)?.focus({ preventScroll: true });
   }
@@ -519,7 +519,7 @@ VIEWS.pick = () => {
 const HEATS = { poster: ['#dfe8e8', '#f7dfae', '#efbf6a', '#dd9433', '#b5651a', '#7d3d10'], char: ['#2b231e', '#5a3118', '#87481a', '#b8651c', '#e08a2e', '#ffbe63'] };
 VIEWS.ledger = () => {
   const HEAT = HEATS[S.look];
-  const list = shelf(), done = all().filter(b => b.finished).sort((a, b) => b.finished - a.finished), c = counts(), t = tartan(c);
+  const list = shelf(), done = all().filter(b => b.finished).sort((a, b) => b.finished - a.finished || byName(a, b)), c = counts(), t = tartan(c);
   const ages = list.filter(b => b.age), old = ages.slice().sort((a, b) => b.age - a.age)[0], strong = list.filter(b => b.abv).sort((a, b) => b.abv - a.abv)[0];
   const pours = all().flatMap(b => b.pours.map(p => ({ b, ...p }))).sort((a, b) => b.t - a.t);
   const pals = company(), want = wishes(), demoN = all().filter(b => b.id.startsWith('demo-')).length;
@@ -582,12 +582,14 @@ async function pack(o) { const s = new Blob([JSON.stringify(o)]).stream().pipeTh
 async function unpack(t) { const u = Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)); return JSON.parse(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()); }
 // load= is three characters a bottle: two for its line in CATALOG (base 36), then its size and state.
 // A small letter is a 750 ml bottle, a capital a 700: a to x is open (once: how much was left), y in its box, z unopened. 1 to 9 is an open 375. 0 is an unopened set of minis.
+// - is a finished 750, _ a finished 700, ~ a liter in its box.
 function fromCode(code) {
   const nth = {}, out = [];
   if (!code || code.length % 3) throw 0;
   for (let i = 0; i < code.length; i += 3) {
-    const n = parseInt(code.slice(i, i + 2), 36), ch = code[i + 2], c = CATALOG[n]; if (!c || !/[0-9a-z]/i.test(ch)) throw 0;
-    const b = fromCatalog(c), v = ch.toLowerCase().charCodeAt(0) - 97, small = v < 0; nth[n] = (nth[n] || 0) + 1; b.id = `v${n}-${nth[n]}`; b.t = 1;
+    const n = parseInt(code.slice(i, i + 2), 36), ch = code[i + 2], c = CATALOG[n]; if (!c || !/[0-9a-z_~-]/i.test(ch)) throw 0;
+    const b = fromCatalog(c), odd = '-_~'.indexOf(ch), v = ch.toLowerCase().charCodeAt(0) - 97, small = v < 0; nth[n] = (nth[n] || 0) + 1; b.id = `v${n}-${nth[n]}`; b.t = 1;
+    if (odd >= 0) { b.size = [750, 700, 1000][odd]; if (odd === 2) b.boxed = true; else b.opened = b.finished = 1; out.push(b); continue; }
     b.size = ch === '0' ? 150 : small ? 375 : ch !== ch.toLowerCase() ? 700 : 750;
     if (v === 24) b.boxed = true; else if (v !== 25 && ch !== '0') b.opened = 1;
     out.push(b);
@@ -595,12 +597,17 @@ function fromCode(code) {
   return out;
 }
 // Mario's bottles, the start of the shelf on a device that is not connected to GitHub (same code as load=). The first device to connect puts them in GitHub, and from then on the copy there counts (sync.js).
-// A bottle he has changed, finished or removed is left as he left it; one he has not touched follows this list. Empty the string to turn it off.
-const HOUSE = '00Y01y02Y03y04z05y06y07V08y09y0ay0ai0bY0cy0dy0eb0fy0gy0hZ0is0jZ0kZ0lF0mi0nf0oz0pz0qg0ry0sd0tr0ut0vn0vo0vn0wu0xc0yz0zk10o11z12r13z14z15i16z17z18z19Z1a01bq1ci1dg1ej1fj1gj1hs1iR1js1kq1lv1mz1nu1ou1pr1ql1ry1sr1tz1uj1vf1wz1xd1yq1zz20721u22m23h24g25r26v27o28i29m';
+// They were counted again in his video of December 31, 2026. Each device takes that count over once (S.count): a bottle he never changed follows the list; one he changed before the video takes only
+// its state from it, and keeps his own notes, prices, ratings and dates; one he changed after the video, or removed, stays as it is. Empty the string to turn it off.
+const HOUSE = '00A01y02A03y04z05a06-07Z08y09a0ay0a-0b_0c-0dy0ea0fy0gy0hZ0ia0jZ0kZ0l_0m-0n-0o-0pa0qa0ry0ry0rz0sa0ta0ua0va0vz0v-0wa0xa0y-0z-10-11z12a13z14z15a16z17z18z19Z1b-1ca1da1ea1fa1ga1h-1i_1ja1ka1la1ma1na1oa1pa1qa1r-1sa1tz1ua1v-1wz1xa1ya1zz20721a22a23-24a25a26a27a28-29-2ea4c-4d-59z5a-5b-5ca5dz5ez5fa5gz5ha5ia5ja5k-5lz5ma5nZ5oA5pA5q-5r-5s-5t-5u-5v-5w-5x-5ya5za60~61a62a63z64y65Z66a67a68a', COUNT = 2, COUNTED = 1798768083000;
 function stock() {
-  if (!HOUSE || G.token) return; const have = new Map(S.bottles.map(b => [b.id, b]));
-  for (const h of fromCode(HOUSE)) { const b = have.get(h.id); if (!b) S.bottles.push(h); else if (b.t <= 1) Object.assign(b, h); }
-  S.bottles = S.bottles.filter(b => !b.id.startsWith('demo-'));
+  if (!HOUSE || G.token || S.count === COUNT) return; const have = new Map(S.bottles.map(b => [b.id, b])), list = fromCode(HOUSE), now = new Set(list.map(h => h.id)), own = x => !x.gone && !x.wish && !/^(v\d|demo-)/.test(x.id);
+  for (const h of list) {
+    const b = have.get(h.id) || S.bottles.find(x => own(x) && labelKey(x) === labelKey(h)); h.t = COUNT; // he may have typed in a new one himself
+    if (!b) S.bottles.push(h); else if (b.t <= COUNT) Object.assign(b, h);
+    else if (b.t < COUNTED && !b.gone) { const is = stateOf(h); if (is !== stateOf(b)) { b.opened = h.opened && (b.opened || 1); b.finished = h.finished; b.t = COUNTED; } if (is !== 'asleep') b.boxed = false; }
+  }
+  S.bottles = S.bottles.filter(b => !b.id.startsWith('demo-') && (now.has(b.id) || b.t >= COUNTED || !/^v\d/.test(b.id))); S.count = COUNT;
 }
 async function takeIn(text) {
   let list, nights = []; try { if (/^load=/.test(text)) list = fromCode(text.slice(5)); else { const j = /^shelf=/.test(text) ? await unpack(text.slice(6)) : JSON.parse(text); if (!Array.isArray(j.bottles)) throw 0; list = j.bottles.map(clean); nights = j.nights; } } catch { ask(`<h2>That copy could not be read</h2><p>It may have been cut short on the way. Send it again, or use a backup file.</p><div class="row-btns"><button class="go" data-x>OK</button></div>`); return; }

@@ -59,7 +59,7 @@ const lookOf = b => { const [shape, glass, bg, ink, cap] = (b.look || '').split(
   return { shape: SHAPES[shape] ? shape : 'round', glass: GLASS[glass] ? glass : 'clear', bg: hex(bg, 'f3eee2'), ink: hex(ink, '2a2a2a'), cap: hex(cap, '2a2a2a') }; };
 const fitText = (t, max, w) => Math.min(max, w / Math.max(1, t.length) / .61);
 // the big thing on the label: the age, or the shortest telling word of the name
-function bigWord(b) { if (b.age) return String(b.age); const w = String(b.expr || '').split(/\s+/).filter(x => x && !/^(the|of|and|na|very)$/i.test(x)); return w[0] || ''; }
+function bigWord(b) { const no = /\bNo\. ?\d+|^\d+\.\d+$/.exec(b.expr || ''); if (no) return no[0]; if (b.age) return String(b.age); const w = String(b.expr || '').split(/\s+/).filter(x => x && !/^(the|of|and|na|very)$/i.test(x)); return w[0] || ''; }
 
 function labelText(b, L) {
   const [y1, y2, hw] = SHAPES[L.shape].label, h = y2 - y1, w = hw * 2, big = bigWord(b);

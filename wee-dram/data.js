@@ -156,11 +156,13 @@ const LOOKS = {
   Arran: 'round clear f3f1ea 1d3b57 1d3b57', Auchentoshan: 'broad clear 1a1a1c e2574c 1a1a1c', Ballantine: 'square clear f0e6cc 243a66 243a66',
   Ballechin: 'stout clear f3efe0 1e5a38 1b1b1b', Balblair: 'curvy clear f0ece2 2a2a2a 2a2a2a', Balvenie: 'stout clear f3e9cf 6b2c1a 6b2c1a',
   Bellevoye: 'square clear 1b2360 d8b45e 7a4326', 'Ben Nevis': 'round olive f1ead6 5c1a1e b3162c', BenRiach: 'round clear f0e8d8 1f3f3a 1f3f3a',
+  Berkshire: 'round clear f7f5ef 1d1d2a 1a1a1a',
   Benromach: 'round clear f3eee2 b5341f 7a1f16', 'Black Eagle': 'square clear 26221d e8b98f 15120f', "Blanton's": 'flask clear eadfc4 3a2a1c b08a44',
   "Booker's": 'round clear f0ebdc 26241f 1b1b1e', Bothan: 'stout clear f0e9dc d8452f d8552f', Bowmore: 'round clear 1a1a1d d9c9a0 1a1a1d',
   Bruichladdich: 'dumpy aqua 63c3b8 ffffff 7fd0c6', 'Buffalo Trace': 'round clear e7d2a0 3f2a16 3b5a34', Bulleit: 'flask clear ef8a2c 33261b 1f1f1f',
   Bunnahabhain: 'stout black f2ede0 243447 d9d6cc', Bushmills: 'square olive f0ece0 1c1c1c c79a3e', 'Caol Ila': 'broad olive efe5cb 26313a 2a2a2a',
   "Chivas Regal": 'round clear eef1f2 2f6d96 2f7f98', Clynelish: 'broad clear f0e6cc 6d5320 5a4a20', 'Compass Box': 'round clear f4efe3 7a3a22 2a2a2a',
+  'Cathedral Ledge': 'tall clear 1c1d22 f2f2f2 1c1d22', 'Crown Royal': 'dumpy clear 2a1a78 e6d36a d8b25a',
   Connemara: 'stout green 1c241c e4e6dc 8a9a55', Craigellachie: 'round olive ece3cc 3a2a1a 1f1f1f', Cragganmore: 'round olive ead9ae 3a2a1a 7a2a1a',
   "Cù Bòcan": 'round clear 2a1b14 e8ecec 1a1a1c', Dalmore: 'stout clear 1b1c20 c9ccd0 b9bcc0', Dalwhinnie: 'round clear efe6cd 24405c 1f2f45',
   Deanston: 'round clear f0ebdd 3a4a3a 2a3a30', "Dewar's": 'round clear f3f0e6 8a5a22 8a6a2a', Edradour: 'stout clear f0e6cc 6a1f1f 1f1f1f',
@@ -182,7 +184,7 @@ const LOOKS = {
   'Octomore': 'tall black 1a1a1c d8d8d8 1a1a1c', 'Old Pulteney': 'pulteney clear f3efe2 1c2433 1c2f55', 'Old Particular': 'round clear f2ecda 2c2a28 5f8fae',
   Penderyn: 'round clear c8202f f0eeee 2a2a2e', 'Port Charlotte': 'tall green 23382f e8ece6 1a1a1a', Raasay: 'dumpy clear e6e9ea 1f3f52 1f3f52',
   Redbreast: 'round green f0e2c0 8a2a1a 8a2a1a', 'Remy Martin': 'curvy green 9c1c26 e6c98a 1d2433', 'Royal Lochnagar': 'round clear f0e4c4 24406a 24406a',
-  'Ryan & Wood': 'tall clear f3a81f 24304a f0c81f', Scapa: 'tall clear 24385a eef2f4 c9a26a', Signatory: 'bulge clear dfe9e2 9c4a1f b9622a',
+  'Ryan & Wood': 'tall clear f3a81f 24304a f0c81f', SMWS: 'round green f3eee2 1d2a4a 12201a', Scapa: 'tall clear 24385a eef2f4 c9a26a', Signatory: 'bulge clear dfe9e2 9c4a1f b9622a',
   Singleton: 'round green f3ead3 1a7f92 1f2a30', Spey: 'round clear 5a1624 e0b860 5a1624', Springbank: 'round olive f1ecdc 1f2a4a 1f1f1f',
   Talisker: 'broad clear 1f3a63 eef2f4 17263e', Teeling: 'round black 3a2a44 efe3c4 1b1b1e', "The Sassenach": 'round clear 1c1c20 d6a84a 1c1c20',
   Tomatin: 'round clear f0ede2 5a2a1a 2a2a2a', Torabhaig: 'round clear 1c2f45 f0f3f3 1c2836', 'Tullamore Dew': 'crock cream efe9da 1d4a35 1d4a35',
@@ -383,6 +385,42 @@ Bulleit|Bourbon||45|@america|0|3|3||32
 Jack Daniel's|Old No. 7||40|@america|0|2|3||27
 Hibiki|Harmony||43|@world|0|3|2||100
 Nikka|From the Barrel||51.4|@world|1|4|3||80
+SMWS|4.393 Fireworks on Orkney|15|62.3|Highland Park|||2||165
+Macallan|Estate||43|Macallan|||4|broad clear 2b2c31 e3c77a 1a1a1a|410
+Macallan|Edition No. 6||48.6|Macallan|||4|broad clear 4bb0d8 ffffff 1f3b4c|340
+Macallan|Edition No. 5||48.5|Macallan|||4|broad clear 8c2f6b f6e3ee 5f1f48|250
+Macallan|Edition No. 4||48.4|Macallan|||4|broad clear 3f7f3f eef0c8 1f4a2a|250
+Macallan|Edition No. 3||48.3|Macallan|||4|broad clear f2b21a 4a2c0a 2a2a2a|250
+Macallan|Quest||40|Macallan||3|2|broad clear efeae0 24406a 24406a|85
+Crown Royal|XR||40|@world|0|3|4|dumpy clear 3a160c ecd9b0 e8ecec|130
+Crown Royal|Crown Royal||40|@world|0|2|2|dumpy clear 2a1a78 e6d36a d8b25a|28
+Crown Royal|Northern Harvest Rye||45|@world|0|3|3|dumpy clear f3efe4 4a3a24 c9a24a|32
+Midleton|Very Rare 2019||40|@ireland|0|3|2||260
+Midleton|Very Rare||40|@ireland|0|3|3||260
+Singleton|Glen Ord||40|Glen Ord|||2|round green 24507a f3efe2 1f3a3a|50
+Caol Ila|25|25|43|Caol Ila||3|2|broad olive 2a2b30 efe0a8 2a2b30|400
+Jameson|Distillery Edition||40|@ireland|0|3|3|round clear f1ecdc 1f1f1f c9a24a|75
+Octomore|14.3|5|61.4|Bruichladdich|5|3|2|tall clear d98a2a ffffff 1a1a1c|300
+Octomore|12.2|5|57.3|Bruichladdich|5|3|2||200
+Glenfiddich|21 Gran Reserva|21|40|Glenfiddich||4|3|square clear dc4a14 f3e6c8 2a2a2a|230
+Dalmore|18|18|43|Dalmore|||5|stout clear 23254a e6e2d6 b9bcc0|250
+Glengoyne|White Oak||48|Glengoyne||2|1|round clear f6f6f4 1d1d1f 1d1d1f|50
+Lagavulin|11 Sweet Peat|11|43|Lagavulin||3|2||75
+Balvenie|12 The 1931 Collection|12|47.5|Balvenie|||3|stout clear f4f0e6 1f1f1f 1f1f1f|105
+Glenfiddich|16 Aston Martin F1|16|43|Glenfiddich||3|3|square green 0f4f48 dfe62a 0f4f48|72
+Balvenie|16 French Oak|16|47.6|Balvenie||3|2|stout clear f4f2ea 3d3a8a 1f1f1f|170
+Glenlivet|25 XXV|25|43|Glenlivet||4|4|round clear e9e9eb 1d1d1f b98a4a|500
+Scapa|16|16|48|Scapa||3|2|stout clear 3a748c 10222c 2a5a6a|125
+Glenfiddich|14 Bourbon Barrel Reserve|14|43|Glenfiddich||3|2|square clear f4f3ee 1f2a5a 17323a|55
+Glenfiddich|Vat 01 Perpetual Collection||40|Glenfiddich||3|2|square clear 7a2c10 f6d79a 3a1a10|45
+Tullibardine|Artisan||40|Tullibardine|||2|round clear 3a3542 e0c684 1c1c1e|40
+Singleton|Glendullan 12|12|40|Glendullan|||2|round green f3ead3 24502c 1f3a34|42
+Glenmorangie|Lasanta 15|15|43|Glenmorangie||4|4|curvy clear 9c1226 ffffff 9c1226|65
+Ardbeg|Dolce||47.8|Ardbeg||4|3|bulge green 15161a f2f2ee 15161a|110
+Laphroaig|11 Oloroso Sherry Finish|11|48|Laphroaig||4|4||70
+Berkshire|Bourbon||43|@america|0|3|3|round clear f7f5ef 1d1d2a 1a1a1a|45
+Cathedral Ledge|Wheated Bourbon||50|@america|0|3|3|tall clear 1c1d22 f2f2f2 1c1d22|65
+Jameson|Limited Edition Blue Label||40|@ireland|0|1|1|round green 1c4fa8 ffffff b3202a|30
 `.trim().split('\n').map((l, i) => {
   const [maker, expr, age, abv, place, smoke, rich, color, look, usd] = l.split('|');
   const d = place[0] === '@' ? null : DISTILLERIES.find(d => d.name === place);

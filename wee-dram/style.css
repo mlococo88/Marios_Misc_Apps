@@ -63,7 +63,7 @@ main{overflow-x:clip;padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom
 .btl{display:block;width:84px;height:218px;margin:0 auto;overflow:visible;transform-origin:50% 100%;transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
 .bt:hover .btl{transform:translateY(-6px) rotate(-1.500deg)}.bt:active .btl{transform:scale(.97)}
 .bt:focus-visible{outline-offset:-4px;border-radius:8px}
-.bt span{display:flex;flex-direction:column;justify-content:center;height:58px;padding:6px 3px 2px;font-size:12.500px;line-height:1.12}
+.bt span{display:flex;flex-direction:column;justify-content:center;height:58px;padding:1px 3px 0;font-size:12.500px;line-height:1.12}
 .bt b{font-weight:700}
 .bt{position:relative}
 .tag{position:absolute;z-index:1;left:calc(50% + 3px);top:52px;padding:3px 7px 3px 14px;border-radius:9px 3px 3px 9px;background:radial-gradient(circle at 7px 50%,#7d8a8c 0 2px,transparent 2.5px),#fbfaf4;color:#12262f;font:400 14px/1.2 var(--disp);rotate:8deg;transform-origin:7px 50%;box-shadow:0 1px 3px rgba(0,0,0,.35)}
@@ -99,7 +99,7 @@ main{overflow-x:clip;padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom
 .puff,.bob,.drift,.beam,.leap,.train,.nessie,.flag{animation-play-state:paused!important}
 .on :is(.puff,.bob,.drift,.beam,.leap,.train,.nessie,.flag){animation-play-state:running!important}
 @media (any-pointer:coarse){:is(.puff,.bob,.drift,.beam,.flag,.train,.nessie,.leap):not(.poke){animation:none!important}.puff{opacity:.5!important}.p2{translate:3px -13px}.p3{translate:8px -25px}.scene :is(.far,.mid,.near){will-change:auto!important}
-  .panel{position:relative;top:auto}.panel+.panel{box-shadow:none}.dim{display:none}
+  .panel{position:relative;top:auto!important}.panel+.panel{box-shadow:none}.dim{display:none}
   .poke.leap{animation:jump 1.500s ease-in forwards!important}.poke[data-crit=train]{animation:chug 3s ease-in-out}
   .panel.seen .bt{animation:none}}
 .puff{animation:puff 6s linear infinite;opacity:0}.p2{animation-delay:-2s}.p3{animation-delay:-4s}
@@ -317,7 +317,7 @@ dialog h2{font-size:30px;margin-bottom:10px}dialog p{margin-bottom:14px}dialog .
 @media (min-width:700px){
   .find{padding:12px 24px}.find input{max-width:420px}
   .mast{padding-inline:32px;padding-block:44px 34px}.panel header{padding-inline:28px}
-  .row{padding:0 24px}.row li{flex-basis:98px}.btl{width:92px;height:239px}.panel{height:500px}.bt span{font-size:13.500px}
+  .row{padding:0 24px}.row li{flex-basis:98px}.btl{width:92px;height:239px}.panel{height:500px}.bt span{font-size:13.500px;line-height:1.05}
   .stamps svg{width:124px;height:124px}.stamps{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
 }
 @media (min-width:1000px){
@@ -332,7 +332,7 @@ dialog h2{font-size:30px;margin-bottom:10px}dialog p{margin-bottom:14px}dialog .
   .stagebox{height:calc(100svh - 60px);max-height:820px;position:sticky;top:60px}.stagebox .scene{height:52%}
   .info{padding:40px 40px 60px}
   .mapgrid{display:grid;grid-template-columns:1fr minmax(380px,520px);align-items:start}.mapbox{position:sticky;top:60px}#map{height:calc(100svh - 60px)}
-  .picker{min-height:calc(100svh - 60px)}
+  .picker{min-height:calc(100svh - 60px);min-height:calc(100dvh - 60px)}
   html{scroll-padding-top:130px}
 }
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
@@ -407,7 +407,7 @@ dialog h2{font-size:30px;margin-bottom:10px}dialog p{margin-bottom:14px}dialog .
 .piper{position:fixed;left:0;bottom:calc(var(--nav) + env(safe-area-inset-bottom,0px));z-index:19;width:84px;height:112px;padding:0;border:0;background:none;cursor:pointer}
 .piper svg{width:100%;height:100%;overflow:visible;animation:step .5s ease-in-out infinite alternate}.piper .leg{transform-origin:42px 82px;animation:leg .5s ease-in-out infinite alternate}.piper .two{animation-direction:alternate-reverse}
 @keyframes step{to{transform:translateY(-4px)}}@keyframes leg{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
-.souls{position:absolute;top:0;left:0;width:100%;height:92px;fill:#ffd873;pointer-events:none}[data-time=day] .panel .souls{display:none}.heaven .souls{height:100px;opacity:.85}.heaven>:not(.souls){position:relative}
+.souls{position:absolute;top:0;left:0;width:100%;height:92px;fill:#ffd873;pointer-events:none}[data-time=day] .panel .souls{display:none}.heaven .souls{height:100px;opacity:.85}.heaven .souls+h2{margin-top:56px}.heaven>:not(.souls){position:relative}
 .newstar{transform-box:fill-box;transform-origin:center}
 .clinker{display:block;width:min(78vw,340px);margin:6px auto 0;padding:0;border:0;background:none;color:inherit;cursor:pointer}.clinker svg{display:block;width:100%;overflow:visible;transform-origin:50% 100%}
 .said{text-align:center}.said h2{font-size:30px}.said+.asking{display:grid;justify-items:center}
@@ -439,9 +439,9 @@ body:has(.bartv){overflow:hidden}body:has(.bartv) #nav{display:none}
 @media (orientation:landscape) and (max-width:700px){#nbn,#cn{display:none}}
 
 /* wheel.js: bottle roulette. --s is the size of the wheel, 1 where it is 330 high; set in wheel.js */
-.whl{--s:1;position:relative;height:clamp(220px,min(85vw,56svh),560px);margin:14px 0 0;overflow:hidden;background:linear-gradient(#264652,#17313b);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}.whl:active{cursor:grabbing}.whl.going{cursor:default}
-.back8,.blur8{position:absolute;left:50%;top:calc(26px*var(--s));width:calc(902px*var(--s));height:calc(902px*var(--s));margin-left:calc(-451px*var(--s));pointer-events:none}.back8{top:calc(12px*var(--s));width:calc(930px*var(--s));height:calc(930px*var(--s));margin-left:calc(-465px*var(--s))}.blur8{opacity:0}
-.pl8{position:absolute;left:50%;top:calc(26px*var(--s));width:0;height:0;transform-origin:0 calc(451px*var(--s));will-change:transform}.pl8>*{position:absolute;margin:0;transition:none}.pl8 .wedge{left:calc(-56px*var(--s));width:calc(112px*var(--s));height:calc(276px*var(--s))}.pl8 .btl{left:calc(-36.500px*var(--s));top:calc(17px*var(--s));width:calc(73px*var(--s));height:calc(190px*var(--s))}.pl8 .cow{left:calc(-39px*var(--s));top:calc(62px*var(--s));width:calc(78px*var(--s))}
+.whl{--s:1;position:relative;height:clamp(220px,min(85vw,56svh),820px);margin:14px 0 0;overflow:hidden;background:linear-gradient(#264652,#17313b);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}.whl:active{cursor:grabbing}.whl.going{cursor:default}
+.back8,.blur8{position:absolute;left:50%;top:calc(26px*var(--s));width:calc(902px*var(--s));height:calc(902px*var(--s));margin-left:calc(-451px*var(--s));pointer-events:none}.back8{top:calc(12px*var(--s));width:calc(930px*var(--s));height:calc(930px*var(--s));margin-left:calc(-465px*var(--s))}.blur8{height:calc(330px*var(--s));visibility:hidden}
+.pl8{position:absolute;left:50%;top:calc(26px*var(--s));width:0;height:0;transform-origin:0 calc(451px*var(--s))}/* pictures of their own only while it turns: at rest they would fill the memory of a tablet */.whl:is(.going,.held) .pl8{will-change:transform}.pl8>*{position:absolute;margin:0;transition:none}.pl8 .wedge{left:calc(-56px*var(--s));width:calc(112px*var(--s));height:calc(276px*var(--s))}.pl8 .btl{left:calc(-36.500px*var(--s));top:calc(17px*var(--s));width:calc(73px*var(--s));height:calc(190px*var(--s))}.pl8 .cow{left:calc(-39px*var(--s));top:calc(62px*var(--s));width:calc(78px*var(--s))}
 .flap{position:absolute;z-index:2;left:50%;top:calc(2px*var(--s));width:calc(32px*var(--s));margin-left:calc(-16px*var(--s));transform-origin:50% 22%;overflow:visible;pointer-events:none}
 .bar8{position:absolute;z-index:4;inset:auto 0 0;height:calc(30px*var(--s));background:#8a5a30;box-shadow:inset 0 5px 0 rgba(255,255,255,.22),0 -6px 14px rgba(0,0,0,.25)}[data-look=char] .bar8{background:linear-gradient(rgba(255,206,140,.3) 0 3px,rgba(14,8,4,.2) 3px),url(oak.jpg) 0 0/1024px 100%}[data-look=char] .whl{background:#0e0a08}
 .prize{position:absolute;z-index:3;inset:0 0 calc(27px*var(--s));display:grid;grid-template:100%/100%;place-items:end center;overflow:hidden;background:radial-gradient(rgba(12,24,30,.66),rgba(12,24,30,.93) 72%);pointer-events:none}[data-look=char] .prize{background:radial-gradient(rgba(20,13,9,.66),rgba(12,8,6,.94) 72%)}.prize[hidden]{display:none}.prize>*{grid-area:1/1}
@@ -453,7 +453,14 @@ body:has(.bartv){overflow:hidden}body:has(.bartv) #nav{display:none}
 .bets{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;margin:14px 0 0;padding:0;list-style:none}.bets button{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:58px;padding:6px 10px 6px 0;overflow:hidden;border:0;border-radius:10px;background:#264652;color:#fff;text-align:left;font-weight:600;line-height:1.15;touch-action:manipulation}.bets i{align-self:stretch;margin:-6px 0;background:var(--c)}.bets small{display:block;margin-top:2px;font-size:14px;font-weight:400;color:#c4d5d8}
 .bets b{display:grid;place-items:center;min-width:34px;height:34px;padding:0 6px;border-radius:17px;background:#d2a56c;color:#2b1a0b;font:400 19px/1 var(--disp)}.bets button:disabled{opacity:.75}
 [data-look=char] .bets button{background:#2b221c}[data-look=char] .bets small{color:#cdbfab}
-@media (min-width:1000px),(orientation:landscape) and (max-height:560px){.wheelroom{display:grid;grid-template:auto auto 1fr/minmax(0,1.150fr) minmax(300px,1fr);column-gap:24px;padding-right:max(16px,calc((100% - 1300px)/2))}.wheelroom>.pagehead{grid-area:1/2;width:100%;margin:0}.wheelroom>.modes{grid-area:2/2;width:100%;margin:0}.wheelroom>.side2{grid-area:3/2;width:100%;margin:0}.wheelroom>.whl{grid-area:1/1/4/2;align-self:start;height:min(calc(100svh - 60px),50vw,600px);margin:0}}
+@media (orientation:landscape) and (max-height:560px){.wheelroom{display:grid;grid-template:auto auto 1fr/minmax(0,1.150fr) minmax(300px,1fr);column-gap:24px;padding-right:max(16px,calc((100% - 1300px)/2))}.wheelroom>.pagehead{grid-area:1/2;width:100%;margin:0}.wheelroom>.modes{grid-area:2/2;width:100%;margin:0}.wheelroom>.side2{grid-area:3/2;width:100%;margin:0}.wheelroom>.whl{grid-area:1/1/4/2;align-self:start;margin:0}}
+/* a tablet on its side and a computer: the wheel over the whole width, and what belongs to it in a strip below. --under is how high that strip is */
+@media (min-width:1000px) and (min-height:561px){.wheelroom{--top:60px;--under:172px;display:grid;grid-template:auto auto auto 1fr/minmax(0,1fr) minmax(0,460px) minmax(300px,440px) minmax(0,460px) minmax(0,1fr);column-gap:20px;padding-bottom:12px}.wheelroom.corky{--under:304px}
+  .wheelroom>.whl{grid-area:1/1/2/-1;height:min(calc(100dvh - var(--top) - var(--under)),54vw,820px);margin:0}.wheelroom>.pagehead{grid-area:2/2/4/3;align-self:start;width:100%;margin:0;padding:14px 0 0}.wheelroom h1{font-size:clamp(30px,2.800vw,40px);white-space:nowrap}.wheelroom .how{margin-top:10px}
+  .wheelroom>.modes{grid-area:2/4;width:100%;margin:0;padding:14px 0 0}.wheelroom .modes span{min-height:58px}.wheelroom>.side2{display:contents}#spin{grid-area:2/3;margin-top:14px}.say8{grid-area:3/3;min-height:66px;margin-top:10px;text-align:center;text-wrap:balance}.say8 h2{font-size:clamp(21px,1.800vw,27px)}.felt{grid-area:3/4;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;align-self:start;margin-top:10px}.felt :is(.row-btns,.chk){margin-top:0}
+  .corky .felt{display:contents}.corky .say8{min-height:74px}.corky .bets{grid-area:4/2/5/5;align-self:start;gap:6px;margin-top:10px}.corky .bets button{min-height:50px}.corky .row-btns{grid-area:3/4;align-self:start;justify-content:flex-end;margin-top:10px}.corky #spin[hidden]~.felt .row-btns{grid-area:2/3;justify-content:center;margin-top:14px}
+  [data-look=char] .picker{min-height:calc(100dvh - 66px)}[data-look=char] .wheelroom{--top:66px}}
+@media (min-width:1000px) and (max-width:1300px) and (min-height:561px){.wheelroom:not(.corky){--under:202px}}
 @media (orientation:landscape) and (max-height:560px){.wheelroom .pagehead{padding-top:14px}.wheelroom h1{font-size:30px}.wheelroom .say8{min-height:0;margin-top:12px}.wheelroom>.whl{height:calc(100svh - var(--nav) - env(safe-area-inset-bottom,0px))}.wheelroom .pagehead,.wheelroom .asking{padding-inline:4px}}
 /* tv.js: a tour on the card of a distillery, and its stamp */
 .tour .row-btns{justify-content:space-between}.tour .tst{width:96px;height:96px;margin:-14px 0}.film{margin:6px -20px 0;background:#000}.film iframe{display:block;width:100%;aspect-ratio:16/9;min-height:200px;border:0}
