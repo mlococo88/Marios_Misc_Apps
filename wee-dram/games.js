@@ -322,6 +322,7 @@ const RULES = {
   scotland: { goal: 'A dram in company, with Scotland on the other side of the table.', parts: [['', [
       'At the top you see what time it is in Edinburgh, under the sky they have there now.',
       'Tap a place under “Look in on them” and its live camera plays in the page. Tap it again, or Stop, to end it.',
+      'Arthur’s Seat has no lights, so at night its picture is black. The page tells you when the sun comes up there.',
       'Tap “Raise a glass”, or knock two phones together, for a clink and a toast.',
       'With a tablet, tap “Bar TV” and prop it up: the camera fills the screen, with the time there, tonight’s bottle and a glass to clink below it. The arrows change the camera.']]], tips: [] },
   jukebox: { goal: 'A record for each region, to go with what is in the glass.', parts: [['', [

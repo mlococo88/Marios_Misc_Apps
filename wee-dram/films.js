@@ -2,10 +2,9 @@
 // They go stale: a stream gets a new address when it is started again, and films are taken down. Whether one may still be shown
 // in another page: https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=ADDRESS answers 200 if so, 401 or 404 if not.
 
-// live cameras: name, what it shows, the region whose bottles go with it, address
+// live cameras: name, what it shows, the region whose bottles go with it, address, and 1 if it has no lights in view: that one is black at night
 const CAMS = [
-  ...(Date.now() < Date.UTC(2027, 0, 1, 6) ? [['Edinburgh Castle, tonight', 'The Hogmanay fireworks at midnight, shown by the Daily Record.', 'blend', 'XXvnSZ96oAA']] : []),
-  ['Edinburgh', 'Arthur’s Seat and Salisbury Crags, above the old town.', 'blend', 'd2Ii5ybhbQY'],
+  ['Arthur’s Seat, Edinburgh', 'The hill and its crags, above the old town.', 'blend', 'd2Ii5ybhbQY', 1],
   ['Fort William', 'Loch Linnhe in the Highlands, at the foot of Ben Nevis.', 'highland', '2occtpoOu_w'],
   ['Stornoway harbour', 'Ferries and weather on the Isle of Lewis.', 'island', 'XZRikJIqxs4'],
   ['Millport', 'The seafront on the Isle of Cumbrae, in the Firth of Clyde.', 'island', 'tEnrH_QvOTs'],
