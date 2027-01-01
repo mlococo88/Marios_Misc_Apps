@@ -174,3 +174,9 @@
 - **His answers about the collection:** "The gold bag is open, the purple one's unopened", "It's Crown Royal Reserve" (was Northern Harvest Rye), the second Midleton is from 2013, and the blue Jameson is "just a regular Jameson, just different design". `COUNT` 3 brings this to each device once; `RENAMED` corrects the names on bottles he has changed since. Now 55 open and 37 unopened.
 - **Checked:** every question for every bottle gives yes, no or not known; a careful player finds each of the 89 within 7 questions; by picking at random it works about half the time. Played through at 320, 390, 820, 1280 and 1480 px, both looks, and in WebKit; the rules of every game, the old games tests, labels, syncing; the count on a device with v=15 (untouched, changed, renamed, removed: 15 checks) and with the 85 (28 checks). **Not checked:** his own devices.
 - **Check case:** Games, Mystery bottle, type "port cask", tap the question: yes leaves 3 bottles (Talisker Port Ruighe, Glen Moray Port Cask Finish, Teeling Single Malt). The shelf says "92 bottles, 55 awake".
+
+## 2027-01-01 — the black Offerman box is open (v=17)   [no engineering calculation]
+- **Why (Mario):** "Yes, mark the black Offerman box open". In the video he was not sure.
+- **What:** Lagavulin Offerman Edition in `HOUSE` is open instead of in its box. `COUNT` 4 brings it to each device once; a bottle he has changed himself since the video stays as he left it. Now 56 open and 36 unopened, 10 of these in their box. The empty one stays with the angels.
+- **Checked:** the count on a device with v=15, one with v=16 and one with the 85; the older games test. **Not checked:** his own devices.
+- **Check case:** the shelf says "92 bottles, 56 awake".

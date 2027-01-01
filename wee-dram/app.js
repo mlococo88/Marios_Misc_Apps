@@ -601,8 +601,8 @@ function fromCode(code) {
 // Mario's bottles, the start of the shelf on a device that is not connected to GitHub (same code as load=). The first device to connect puts them in GitHub, and from then on the copy there counts (sync.js).
 // They were counted again in his video of December 31, 2026. Each device takes that count over once (S.count): a bottle he never changed follows the list; one he changed before the video takes only
 // its state from it, and keeps his own notes, prices, ratings and dates; one he changed after the video, or removed, stays as it is. Empty the string to turn it off.
-const HOUSE = '00A01y02A03y04z05a06-07Z08y09a0ay0a-0b_0c-0dy0ea0fy0gy0hZ0ia0jZ0kZ0l_0m-0n-0o-0pa0qa0ry0ry0rz0sa0ta0ua0va0vz0v-0wa0xa0y-0z-10-11z12a13z14z15a16z17z18z19Z1b-1ca1da1ea1fa1ga1h-1i_1ja1ka1la1ma1na1oa1pa1qa1r-1sa1tz1ua1v-1wz1xa1ya1zz20721a22a23-24a25a26a27a28-29-2ea4c-4d-59z5a-5b-5ca5dz5ez5fa5gz5hz5ia5ja5k-5lz5ma5nZ5oA5pA5q-5r-5s-5t-5u-5v-5w-5x-5ya5za60~61a62a63z64y65Z66a67a68a', COUNT = 3, COUNTED = 1798768083000;
-const RENAMED = ['Northern Harvest Rye', 'Very Rare', 'Limited Edition Blue Label']; // what three of them were called until he told (COUNT 3)
+const HOUSE = '00A01y02A03y04z05a06-07Z08y09a0aa0a-0b_0c-0dy0ea0fy0gy0hZ0ia0jZ0kZ0l_0m-0n-0o-0pa0qa0ry0ry0rz0sa0ta0ua0va0vz0v-0wa0xa0y-0z-10-11z12a13z14z15a16z17z18z19Z1b-1ca1da1ea1fa1ga1h-1i_1ja1ka1la1ma1na1oa1pa1qa1r-1sa1tz1ua1v-1wz1xa1ya1zz20721a22a23-24a25a26a27a28-29-2ea4c-4d-59z5a-5b-5ca5dz5ez5fa5gz5hz5ia5ja5k-5lz5ma5nZ5oA5pA5q-5r-5s-5t-5u-5v-5w-5x-5ya5za60~61a62a63z64y65Z66a67a68a', COUNT = 4, COUNTED = 1798768083000;
+const RENAMED = ['Northern Harvest Rye', 'Very Rare', 'Limited Edition Blue Label']; // what three of them were called until he told (COUNT 3; COUNT 4 opened the black Offerman box)
 function stock() {
   if (!HOUSE || G.token || S.count === COUNT) return; const have = new Map(S.bottles.map(b => [b.id, b])), list = fromCode(HOUSE), now = new Set(list.map(h => h.id)), own = x => !x.gone && !x.wish && !/^(v\d|demo-)/.test(x.id);
   for (const h of list) {
