@@ -178,7 +178,7 @@ function draw() {
   $$('.look', view).forEach(x => x.onclick = () => { switchLook(CHAR ? 'poster' : 'char'); $('.look')?.focus({ preventScroll: true }); });
   $$('.panel,.stagebox', view).forEach(p => eyes.observe(p)); setSky();
   document.documentElement.toggleAttribute('data-guest', here.v === 'menu'); if (here.v !== 'menu') document.title = 'Wee Dram';
-  for (const a of $$('#nav a')) a.dataset.v === ({ prices: 'ledger', sync: 'ledger', taste: 'ledger', guests: 'play', wishes: 'add', want: 'add', pick: 'play', cheers: 'play', scotland: 'play', bar: 'play', jukebox: 'play' }[here.v] || here.v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  for (const a of $$('#nav a')) a.dataset.v === ({ prices: 'ledger', sync: 'ledger', taste: 'ledger', wishes: 'add', want: 'add', pick: 'play', cheers: 'play', scotland: 'play', bar: 'play', jukebox: 'play' }[here.v] || here.v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
 }
 function go() {
   const n = parse(), was = here; if (VISITOR && n.v !== 'menu') return location.reload(); // a guest who goes on to the app itself starts it anew

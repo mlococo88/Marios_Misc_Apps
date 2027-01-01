@@ -196,3 +196,10 @@
 - **Storage:** new in `wee-dram-v1`: `battles` (also in backups, links and `shelf.json`), `ring` and `bar` (this device only), and `hush` on a bottle. Old records, backups and shelf files still open. A phone that opens a menu stores nothing and loads no shelf (`VISITOR`). One broken entry in the record no longer costs the whole record (`rows()` in `app.js`).
 - **Checked:** both looks at 320, 390, 820, 1280 and 1480 px and in Safari's engine; every draw from 2 to 89 bottles ends with one champion; QR codes of versions 2 to 30 read back right by ZXing (jsQR failed on version 23 alone), and the code read from pictures of the page; no prices and nothing stored on the guest's side; battles, words and the kept-back mark between two devices and through a backup; the older game, sync, rules and count tests. **Not checked:** scanning with a real phone; his own devices.
 - **Check case:** Games lists "Battle of the Bottles" and "Guest menu" below Mind reader, both with "New". The guest menu says "56 bottles on the menu" before anything is changed.
+
+## 2027-01-01 — the guest menu has its own tab (v=20)   [no engineering calculation]
+- **Why (Mario):** "The guest menu should not be under games, I should have quick access to it".
+- **What:** "Guests" is a sixth tab in the bar, between Games and Ledger, so the code is one tap away from every page. The row on the Games page is gone. The page has no back arrow any more, as it is a main page, and the code stands higher. "How it works" opens at the end of the page; the rules no longer come up by themselves over the code on the first visit. **Where:** `index.html`, `guestsPage()` in `menu.js`, `playRoom()` in `games.js`. The address is still `#guests`, and codes and links already sent still work.
+- **Storage:** nothing changed.
+- **Checked:** both looks at 320, 390, 820 and 1480 px, one tap from the shelf, a bottle, the map, the ledger and a game, the whole guest menu test again, and the older game, rules and sync tests. **Not checked:** his own devices.
+- **Check case:** tap "Guests" on any page: the code is there at once.

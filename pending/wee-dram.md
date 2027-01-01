@@ -13,6 +13,7 @@ Open items, decisions and notes from other chats for `wee-dram/`. See the [READM
 
 ## Decisions
 
+- **The guest menu is a tab of its own, not a game** (Mario, 2027-01-01: "I should have quick access to it"). Six tabs is the most that fits on a phone 320 px wide.
 - **The guest menu never shows a price, a note or a photo** (promised to Mario with the suggestion, 2027-01-01), and a guest's phone stores nothing. What a guest picks is shown on their own phone; it does not arrive on his tablet, as that would need a server.
 - **Flavor words are kept as written** in `FLAVORS` (`data.js`): add at the end of the list only if the guest links already sent do not matter, because a link holds the position of a word. 36 is the most one character can hold.
 - **What counts as liking a bottle** (`known()` in `taste.js`): coos first, battles second. Pours do not count: a bottle that is poured often may just be the everyday one.

@@ -1,4 +1,4 @@
-// Wee Dram: the guest menu. #guests is Mario's side: a code to scan, and what is on the menu. #menu=... is what a guest sees on their own phone.
+// Wee Dram: the guest menu. #guests, a tab of its own in the bar, is Mario's side: a code to scan, and what is on the menu. #menu=... is what a guest sees on their own phone.
 // Everything a guest needs is in the link itself, so nothing is stored anywhere and no server is asked. Prices, notes, photos and the sleeping bottles never go into it.
 'use strict';
 
@@ -51,12 +51,13 @@ async function menuFrom(code) { // throws when it cannot be read; whatever comes
 
 /* ---------- Mario's side ---------- */
 function guestsPage() {
-  const open = onMenu(); if (!open.length) return tooFew('Guest menu', 'This needs at least one bottle that is awake.');
-  view.innerHTML = `<div class="picker game host">${top_('Guest menu', 'Friends scan the code with their phone’s camera and see what is open. No app, no prices.', 'guests')}
+  const open = onMenu(), head = say => `<div class="pagehead"><h1>Guest menu</h1><p class="sub">${say}</p></div>`;
+  if (!open.length) { view.innerHTML = `<div class="picker host">${head('This needs at least one bottle that is awake.')}<div class="steps"><a class="go" href="#shelf">Go to the shelf</a></div></div>`; return; }
+  view.innerHTML = `<div class="picker host">${head('Friends scan the code with their phone’s camera and see what is open. No app, no prices.')}
     <div class="code8"></div>
     <div class="steps host8"><p role="status" class="far8"></p><div class="row-btns mid8"><button class="go" id="share8">Send the link</button><a class="alt" id="see8">See it as a guest</a></div>
     <div class="f name8"><div><label class="t" for="bar">Name at the top</label><input id="bar" maxlength="30" autocomplete="off" enterkeyhint="done" value="${esc(barName())}"></div></div>
-    <details class="which8"><summary>Choose what is on it</summary><p>Dearest first. Untick a bottle to keep it to yourself. Sleeping bottles are never on the menu.</p><div class="list8">${open.slice().sort((a, b) => (worth(b) || 0) - (worth(a) || 0)).map(b => `<label class="chk"><input type="checkbox" value="${b.id}"${b.hush ? '' : ' checked'}><span>${esc(nameOf(b))}</span><small>${worth(b) ? about(b) : ''}</small></label>`).join('')}</div></details></div></div>`;
+    <details class="which8"><summary>Choose what is on it</summary><p>Dearest first. Untick a bottle to keep it to yourself. Sleeping bottles are never on the menu.</p><div class="list8">${open.slice().sort((a, b) => (worth(b) || 0) - (worth(a) || 0)).map(b => `<label class="chk"><input type="checkbox" value="${b.id}"${b.hush ? '' : ' checked'}><span>${esc(nameOf(b))}</span><small>${worth(b) ? about(b) : ''}</small></label>`).join('')}</div></details>${howHere('guests')}</div></div>`;
   let url = ''; const make = async () => {
     const list = onMenu().filter(b => !b.hush), box = $('.code8'); $('.far8').textContent = list.length ? `${plural(list.length, 'bottle')} on the menu${list.length < open.length ? `, ${open.length - list.length} kept to yourself` : ''}.` : 'Nothing is on the menu. Tick at least one bottle below.'; $('#share8').disabled = !list.length; $('#see8').hidden = !list.length; if (!list.length) { url = ''; box.innerHTML = ''; return; }
     const u = location.href.split('#')[0] + '#menu=' + await menuCode(list, barName()); if (!box.isConnected) return; url = u; const M = qr(url); $('#see8').href = '#' + url.split('#')[1]; box.innerHTML = M ? `<div class="card9">${qrSVG(M, 'Code that opens the guest menu')}<p>${esc(barName())}</p></div>` : '<p class="sub">These are too many for one code. Send the link, or take a few off the menu.</p>'; };

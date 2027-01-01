@@ -297,6 +297,7 @@ input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--whisky)}
 .three{grid-template-columns:repeat(3,1fr);margin-top:14px}.three span{font-size:16px;text-align:center}.hid{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* the guest menu: first Mario's side, then what a guest sees */
+.host .pagehead{padding-top:calc(22px + env(safe-area-inset-top,0px))}.host .rules8{text-align:left}
 .code8{display:grid;justify-items:center;min-height:200px;padding:16px 20px 0}.card9{width:min(100%,430px);padding:16px 16px 14px;border-radius:14px;background:#fff;color:#12262f;text-align:center}.card9 p{font:400 24px/1.1 var(--disp)}.qr{display:block;width:100%;height:auto}
 .host8{justify-items:stretch}.host8>p,.host8 summary{text-align:center;justify-content:center;max-width:none}.name8 label{text-align:left}.picker .f input{background:#fff;color:#12262f}.list8{margin-top:10px;text-align:left}.list8 .chk{min-height:48px;border-bottom:1px solid #3a5a66}.list8 .chk span{flex:1}.list8 small{color:#c4d5d8;font-size:15px}
 [data-guest] #nav{display:none}[data-guest]{--nav:0px}[data-guest] body{padding-top:0}
