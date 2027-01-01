@@ -9,7 +9,7 @@ Open items, decisions and notes from other chats for `wee-dram/`. See the [READM
 - **A later video or count:** compare with `wee-dram/shelf.json` in `Temp_App_ouputs` once a device is connected, not with `HOUSE`. For devices that are not connected, write the new `HOUSE` and raise `COUNT` and `COUNTED`; ids are the line in `CATALOG` and the how-manieth, so keep the order.
 - `HOUSE` in `app.js` stays as the start of the shelf on a device that is not connected. A connected device ignores it.
 - **Try on real devices:** scanning the guest menu from his tablet with a phone, knocking two phones together, shaking, and tilting. The strengths (`jolted()` in `effects.js`) were chosen without a phone at hand.
-- **The wall menu** waits for Mario: print `wee-dram/wall-code.pdf`, add the permission Gists (read and write) to his token, then Guests, "Keep it up to date". After that, look whether the gist is there and whether `#menu` on a phone without the app shows it.
+- **The wall menu** is switched on (Mario, 2027-01-01; `shelf.json` carries `wall`). The gist itself can't be seen from a Claude session. Still to hear from him: that the printed code scans on the wall, and that a guest's phone shows the live menu, without the line "Counted on".
 - **If a new count of the shelf changes `HOUSE`,** look at `HELD` in `menu.js` too: the open bottles that are not for guests when the wall code shows the counted list.
 - Do not put a token in this repository: it is public.
 
