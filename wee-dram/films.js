@@ -2,8 +2,11 @@
 // They go stale: a stream gets a new address when it is started again, and films are taken down. Whether one may still be shown
 // in another page: https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=ADDRESS answers 200 if so, 401 or 404 if not.
 
-// live cameras: name, what it shows, the region whose bottles go with it, address, and 1 if it has no lights in view: that one is black at night
+// live cameras: name, what it shows, the region whose bottles go with it, address, and 1 if it has no lights in view: that one is black at night.
+// There is no live camera on the Royal Mile, so two films stand in for it: 'night' while it is dark there, 'day' while it is light
 const CAMS = [
+  ['The Royal Mile, filmed', 'An evening walk under the street lights. A film, not live.', 'blend', 'htOJ_0OVa1M', 'night'],
+  ['The Royal Mile, filmed', 'A walk past St Giles’ on a sunny day. A film, not live.', 'blend', 'pXRWvuxsnGk', 'day'],
   ['Arthur’s Seat, Edinburgh', 'The hill and its crags, above the old town.', 'blend', 'd2Ii5ybhbQY', 1],
   ['Fort William', 'Loch Linnhe in the Highlands, at the foot of Ben Nevis.', 'highland', '2occtpoOu_w'],
   ['Stornoway harbour', 'Ferries and weather on the Isle of Lewis.', 'island', 'XZRikJIqxs4'],

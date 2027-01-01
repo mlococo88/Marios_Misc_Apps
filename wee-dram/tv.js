@@ -7,6 +7,7 @@ function tube(v, title, more = '&mute=1', juke) { // v: what follows /embed/ in 
   const f = document.createElement('iframe'); f.title = title; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media'; f.allowFullscreen = true; // without a referrer YouTube answers "error 153"
   f.src = `${TUBE}/embed/${v}${v.includes('?') ? '&' : '?'}autoplay=1&playsinline=1&rel=0${more}`; return f;
 }
+const lookIn = c => /night|day/.test(c[4]) ? tube(c[3], `Film: ${c[0]}`, `&mute=1&loop=1&playlist=${c[3]}`) : tube(c[3], `Live camera: ${c[0]}`); // one of CAMS. A film starts over when it ends; for that YouTube wants its address a second time
 /* A player asked to report says how far it is: currentTime, duration (seconds), playerState (1 playing, 2 paused, 0 at the end), videoData.
    Only what comes from YouTube's own address and from this very player counts. */
 const REPORT = () => `&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
@@ -37,7 +38,7 @@ function barTV(a) {
     <div class="knobs"><button id="pv" aria-label="Camera before">${ic('M15 5l-7 7 7 7')}</button><p id="cn" aria-live="polite"></p><button id="nx" aria-label="Next camera">${ic('M9 5l7 7-7 7')}</button><a id="off" href="#scotland" aria-label="Leave the bar">${ic('M6 6l12 12M18 6L6 18')}</a></div></div></div>`;
   const g = liveGlass($('#clk'), WHISKY[b?.color] || WHISKY[2], '-30 -3 60 98');
   const put = (el, v) => { if ($(el).textContent !== v) $(el).textContent = v; };
-  const show = () => { $('.tv').replaceChildren(tube(cams[i][3], `Live camera: ${cams[i][0]}`)); put('#cn', cams[i][0]); history.replaceState(null, '', '#bar/' + cams[i][3]); };
+  const show = () => { $('.tv').replaceChildren(lookIn(cams[i])); put('#cn', cams[i][0]); history.replaceState(null, '', '#bar/' + cams[i][3]); };
   const stand = () => { $('#nb').innerHTML = b ? mini(b) : bagSVG(); $('#nbn').textContent = b ? nameOf(b) : 'Nothing is awake yet'; g.color(WHISKY[b?.color] || WHISKY[2]); };
   const tick = () => { if (!$('.ckt')) return clearInterval(t); const left = scotBells() - Date.now(), s = Math.ceil(left / 1000), two = v => String(v).padStart(2, 0);
     put('.ckt', scotTime({ hour: 'numeric', minute: '2-digit' }).toLowerCase()); put('.cks', left < 864e5 ? `in Edinburgh, ${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)} to the bells` : blackout(cams[i]) ? `in Edinburgh. Too dark to see until ${scotTime({ hour: 'numeric', minute: '2-digit' }, nextSun(EDINBURGH, true)).toLowerCase()}.` : scotTime({ month: 'numeric', day: 'numeric' }) === '1/1' ? 'in Edinburgh. Happy New Year!' : `in Edinburgh, ${scotTime({ weekday: 'long' })}`); }, t = setInterval(tick, 1000);

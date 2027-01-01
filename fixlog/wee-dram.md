@@ -224,3 +224,11 @@
 - **Storage:** nothing changed.
 - **Checked:** both looks at 320, 390, 844 x 390, 820 and 1180 px, by night, by day and across sunrise; the older tests of the Scotland page, Bar TV and the rules. **Not checked:** the live pictures themselves, his own devices.
 - **Check case:** on 2027-01-01 at 19:20 UTC the sunrise given is 8:44 am there, 3:44 am in New York.
+
+## 2027-01-01 — the Royal Mile, as a film (v=23)   [no engineering calculation]
+- **Why (Mario):** "Do we have others of the royal mile?" The one camera left to try was no good: "Its not working", with a picture from his phone that says the address of `camera.deckchair.com` can't be found. Both hotel cameras in Edinburgh ran there.
+- **What:** "The Royal Mile, filmed" now stands first under "Look in on them", and Bar TV opens on it. While it is dark in Edinburgh it plays an evening walk (Walks With Carla, 46 minutes), while it is light a walk past St Giles' on a sunny day (Living Walks, 28 minutes, no talking). It starts over when it ends, without sound until he turns it on. It says "A film, not live" in the list, and one more line in "How it works" says why.
+- **Where:** `CAMS` in `films.js` ('night' or 'day' at the end of an entry), `nightThere()` and `camsNow()` in `effects.js`, `lookIn()` in `tv.js`, `RULES.scotland` in `games.js`.
+- **Storage:** nothing changed.
+- **Checked:** both looks at 320, 390, 844 x 390, 820 and 1180 px, by night, by day and across sunrise; the older tests of the Scotland page, Bar TV and the rules. YouTube says that both films may be shown in other pages, and three frames of each were looked at. **Not checked:** the films playing (YouTube's video servers are out of reach from a Claude session), his own devices.
+- **Check case:** 2027-01-01 19:20 UTC gives the evening walk, 12:00 UTC the sunny one.
