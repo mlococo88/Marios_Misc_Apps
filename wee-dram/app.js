@@ -11,13 +11,15 @@ const distOf = b => DISTILLERIES.find(d => d.name === b.dist);
 
 /* ---------- the record ----------
    { v, bottles: [...], nights: [...] (tasting nights, games.js), look, still, sound, sway (feels tilting, shaking and knocks), sky (here | scot), tagged, best, taught { game: 1 } (its rules have been shown on this device), saved,
+     battles [...] (Battle of the Bottles, battle.js), ring (the battle going on, this device only), bar (the name on the guest menu, menu.js),
      tours { distillery: when he got its stamp }, seenTo { distillery: [how far into the film, how much of it he has seen], seconds, this device only } }
    bottle: id, maker, expr, age, abv, size (ml), dist, region, smoke, rich, color, look, boxed,
            opened, finished (when, or 0; 1 = opened, nobody knows when),
            price (paid, $), worths [{t, v}] (his own figure for a full one, $, newest last, v null = back to the usual price),
            bought, notes, tags, coos, pours [{t, w (who shared it)}], photo (its name, sync.js),
            mylab, mybox (a label and the front of a box that he cut out of a photo himself, labels.js), t = last change, gone = removed,
-           wish (on the wish list, not on the shelf), max (what he would pay for it, $), saving, until (what and which day a sleeping one is kept for).
+           wish (on the wish list, not on the shelf), max (what he would pay for it, $), saving, until (what and which day a sleeping one is kept for),
+           hush (left off the guest menu).
    Two copies are joined bottle by bottle: the one with the newer t wins. A removed bottle stays in the list as gone, so it stays removed. */
 const num = (v, lo, hi, d) => { const n = +v; return v !== '' && v != null && isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
 const str = (v, n) => String(v ?? '').slice(0, n);
@@ -31,17 +33,18 @@ function clean(b) {
     notes: str(b.notes, 4000), tags: Array.isArray(b.tags) ? b.tags.filter(t => TAGS.includes(t)) : [], coos: Math.round(num(b.coos, 0, 5, 0)),
     worths: Array.isArray(b.worths) ? b.worths.slice(-60).map(w => ({ t: num(w && w.t, 0, 9e15, 0), v: num(w && w.v, 0, 1e7, null) })) : [],
     pours: Array.isArray(b.pours) ? b.pours.slice(-500).map(p => ({ t: num(p && p.t, 0, 9e15, 0), ...(p && p.w ? { w: str(p.w, 120) } : {}) })) : [],
-    wish: !!b.wish, max: num(b.max, 0, 1e7, null), saving: str(b.saving, 80), until: /^\d{4}-\d\d-\d\d$/.test(b.until) ? b.until : '', photo: PICNAME.test(b.photo) ? b.photo : '', ...cleanCut('mylab', b.mylab), ...cleanCut('mybox', b.mybox), t: num(b.t, 0, 9e15, 0), gone: !!b.gone };
+    wish: !!b.wish, max: num(b.max, 0, 1e7, null), saving: str(b.saving, 80), until: /^\d{4}-\d\d-\d\d$/.test(b.until) ? b.until : '', photo: PICNAME.test(b.photo) ? b.photo : '', ...cleanCut('mylab', b.mylab), ...cleanCut('mybox', b.mybox), ...(b.hush ? { hush: true } : {}), t: num(b.t, 0, 9e15, 0), gone: !!b.gone };
 }
 const cleanTours = o => Object.fromEntries(Object.entries(o || {}).filter(([k, t]) => DISTILLERIES.some(d => d.name === k) && t > 0).map(([k, t]) => [k, +t]));
+const rows = l => (Array.isArray(l) ? l : []).filter(x => x && typeof x === 'object'); // one broken entry must not cost the whole record
 function read() {
-  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && Array.isArray(j.bottles)) return { v: 1, bottles: j.bottles.map(clean), nights: (Array.isArray(j.nights) ? j.nights : []).map(cleanNight), look: j.look === 'char' ? 'char' : 'poster', still: !!j.still, sky: j.sky === 'scot' ? 'scot' : 'here', sound: j.sound !== false, tagged: !!j.tagged, best: Object.fromEntries(Object.entries(j.best || {}).filter(([k, v]) => /^\w{1,12}$/.test(k) && v > 0).map(([k, v]) => [k, +v])), tours: cleanTours(j.tours), seenTo: Object.fromEntries(Object.entries(j.seenTo || {}).filter(([k, v]) => TOURS[k] && Array.isArray(v) && v.length === 2 && v.every(x => x >= 0)).map(([k, v]) => [k, v.map(Number)])), sway: typeof j.sway === 'boolean' ? j.sway : null, taught: Object.fromEntries(Object.keys(j.taught || {}).filter(k => RULES[k]).map(k => [k, 1])), saved: +j.saved || 0, count: +j.count || 0 }; } catch {}
-  return { v: 1, bottles: [], nights: [], look: 'poster', sound: true, best: {}, tours: {}, seenTo: {}, taught: {}, saved: 0 };
+  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && Array.isArray(j.bottles)) return { v: 1, bottles: rows(j.bottles).map(clean), nights: rows(j.nights).map(cleanNight), battles: rows(j.battles).map(cleanBattle), ring: cleanRing(j.ring), bar: str(j.bar, 30), look: j.look === 'char' ? 'char' : 'poster', still: !!j.still, sky: j.sky === 'scot' ? 'scot' : 'here', sound: j.sound !== false, tagged: !!j.tagged, best: Object.fromEntries(Object.entries(j.best || {}).filter(([k, v]) => /^\w{1,12}$/.test(k) && v > 0).map(([k, v]) => [k, +v])), tours: cleanTours(j.tours), seenTo: Object.fromEntries(Object.entries(j.seenTo || {}).filter(([k, v]) => TOURS[k] && Array.isArray(v) && v.length === 2 && v.every(x => x >= 0)).map(([k, v]) => [k, v.map(Number)])), sway: typeof j.sway === 'boolean' ? j.sway : null, taught: Object.fromEntries(Object.keys(j.taught || {}).filter(k => RULES[k]).map(k => [k, 1])), saved: +j.saved || 0, count: +j.count || 0 }; } catch {}
+  return { v: 1, bottles: [], nights: [], battles: [], ring: null, bar: '', look: 'poster', sound: true, best: {}, tours: {}, seenTo: {}, taught: {}, saved: 0 };
 }
 let S = read();
-function keep() { try { localStorage.setItem(KEY, JSON.stringify(S)); later(); return true; } catch { toast('This browser would not save that. Check that it is not in private mode or out of space.'); return false; } }
+function keep() { if (VISITOR) return true; try { localStorage.setItem(KEY, JSON.stringify(S)); later(); return true; } catch { toast('This browser would not save that. Check that it is not in private mode or out of space.'); return false; } }
 function touch(b) { b.t = Math.max(Date.now(), b.t + 1 || 0); if (!S.bottles.includes(b)) S.bottles.push(b); return keep(); }
-addEventListener('storage', e => { if (e.key === KEY) { S = read(); stock(); setLook(); if (!$('form') && !onAir()) draw(); } }); // changed in another tab
+addEventListener('storage', e => { if (e.key === KEY && !VISITOR) { S = read(); stock(); setLook(); if (!$('form') && !onAir()) draw(); } }); // changed in another tab
 const all = () => S.bottles.filter(b => !b.gone && !b.wish), wishes = () => S.bottles.filter(b => !b.gone && b.wish).sort(byName), shelf = () => all().filter(b => !b.finished), get = id => all().find(b => b.id === id);
 const sealed = b => !b.opened, saved = b => !b.opened && !b.finished && !!b.saving; // saved: sleeping, and kept for something
 const daysTo = d => Math.round((new Date(d + 'T12:00') - new Date().setHours(12, 0, 0, 0)) / 864e5), today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, 0)}-${String(d.getDate()).padStart(2, 0)}`; }, inDays = d => { const n = daysTo(d); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n > 1 ? `in ${n} days` : day(d + 'T12:00'); };
@@ -166,7 +169,7 @@ function countUp(el) { const m = el.textContent.match(/^(\D*)([\d,.]+)(.*)$/); i
 /* ---------- views ---------- */
 const VIEWS = {};
 let from = '', here = { v: '', a: '' }, shelfAt = { y: 0, rows: {} }, filter = { q: '', s: 'all' }, eyes;
-function parse() { const [v, ...a] = location.hash.slice(1).split('/'); return { v: v || 'shelf', a: decodeURIComponent(a.join('/')) }; }
+function parse() { const [v, ...a] = location.hash.slice(1).split('/'); if (/^menu=/.test(v)) return { v: 'menu', a: v.slice(5) }; return { v: v || 'shelf', a: decodeURIComponent(a.join('/')) }; }
 function draw() {
   stack = []; rig?.stop(); rig = null; // a pour that was going on ends with its page
   eyes?.disconnect(); eyes = new IntersectionObserver(es => es.forEach(e => { e.target.classList.toggle('on', e.isIntersecting); if (e.isIntersecting) $$('image[data-h]', e.target).forEach(i => { i.setAttribute('href', i.dataset.h); i.removeAttribute('data-h'); }); }), { rootMargin: '60px' });
@@ -174,10 +177,11 @@ function draw() {
   skyTime(); (VIEWS[here.v] || VIEWS.shelf)(here.a);
   $$('.look', view).forEach(x => x.onclick = () => { switchLook(CHAR ? 'poster' : 'char'); $('.look')?.focus({ preventScroll: true }); });
   $$('.panel,.stagebox', view).forEach(p => eyes.observe(p)); setSky();
-  for (const a of $$('#nav a')) a.dataset.v === ({ prices: 'ledger', sync: 'ledger', wishes: 'add', want: 'add', pick: 'play', cheers: 'play', scotland: 'play', bar: 'play', jukebox: 'play' }[here.v] || here.v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  document.documentElement.toggleAttribute('data-guest', here.v === 'menu'); if (here.v !== 'menu') document.title = 'Wee Dram';
+  for (const a of $$('#nav a')) a.dataset.v === ({ prices: 'ledger', sync: 'ledger', taste: 'ledger', guests: 'play', wishes: 'add', want: 'add', pick: 'play', cheers: 'play', scotland: 'play', bar: 'play', jukebox: 'play' }[here.v] || here.v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
 }
 function go() {
-  const n = parse(), was = here;
+  const n = parse(), was = here; if (VISITOR && n.v !== 'menu') return location.reload(); // a guest who goes on to the app itself starts it anew
   if (n.v === 'add' && n.a === '' && location.hash.startsWith('#add=')) n.v = 'add';
   if (was.v === 'shelf') { shelfAt.y = scrollY; $$('.row').forEach(r => shelfAt.rows[r.dataset.r] = r.scrollLeft); }
   if (/^(load|shelf)=/.test(n.v)) { const code = location.hash.slice(1); history.replaceState(null, '', '#shelf'); here = { v: 'shelf', a: '' }; draw(); takeIn(code); return; }
@@ -250,19 +254,18 @@ VIEWS.b = id => {
   view.innerHTML = `<article class="one"><div class="stagebox" data-r="${b.region}" style="${skyOf(b.region)}${CHAR ? charPanel(b.region, [b]) : ''}">${back(b.finished && from !== 'shelf' ? '#ledger' : '#shelf')}${step(prev, 'prev', 'Previous', 'M15 5l-7 7 7 7')}${step(next, 'next', 'Next', 'M9 5l7 7-7 7')}${sceneSVG(b.region)}<svg id="stage" viewBox="0 0 360 380" preserveAspectRatio="xMidYMax meet" role="img" aria-label="${esc(nameOf(b))}"></svg></div>
   <div class="info"><header><h1>${esc(b.maker)}<small>${esc(b.expr === b.maker ? '' : b.expr)}</small></h1><p class="meta">${[r.name, b.age ? `${b.age} years old` : 'no age given', b.abv ? `${b.abv}%` : ''].filter(Boolean).join(', ')}</p>${d?.say ? `<p class="say">Say it: ${esc(d.say)}</p>` : ''}</header>
   <div class="pourbox" id="pb"></div>
+  <section id="words"></section>
   ${stateOf(b) === 'asleep' ? `<section id="keepfor"><h2>Saving it for</h2><div class="f"><div class="h"><label class="t" for="sv">What</label><input id="sv" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Our anniversary" value="${esc(b.saving)}"></div><div class="h"><label class="t" for="un">When, if there is a day</label><input id="un" type="date" value="${b.until}"></div></div><p class="hint">Pick for me leaves a saved bottle alone, and the shelf reminds you three weeks ahead.</p></section>` : ''}
   <section><h2>How many coos?</h2><div class="coos"><div class="c" aria-hidden="true">${`<svg viewBox="-2 0 68 60">${COO}</svg>`.repeat(5)}</div><input type="range" id="coos" min="0" max="5" step="1" value="${b.coos}" aria-label="Rating in coos"></div><p class="coosay"><span id="cs"></span> <button class="plain" id="cz">Clear</button></p></section>
   <section><h2>Photo and label</h2><div id="snap"></div></section>
   <section><h2>What it is worth</h2><div class="f"><div class="h"><label class="t" for="worth">Worth now, $</label>${priceBox('worth', b, 'worth', 'enterkeyhint="done" aria-describedby="wsay"')}</div><div class="h"><label class="t" for="paid">Paid, $</label>${priceBox('paid', b, 'paid', 'enterkeyhint="done"')}</div></div><div id="wsay" aria-live="polite"></div></section>
-  <section><h2>What is in there?</h2><div class="tags">${TAGS.map(t => `<label><input type="checkbox" value="${esc(t)}"${b.tags.includes(t) ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div></section>
   <section><h2><label for="notes">Notes</label></h2><textarea id="notes" placeholder="Who gave it to you, what it went with, whether you would buy it again.">${esc(b.notes)}</textarea></section>
   <section id="drams"></section>
   ${d ? `<section><h2>${esc(d.name)}</h2><p>${esc([d.fact, `Founded in ${d.year}.`].filter(Boolean).join(' '))}</p><p style="margin-top:8px"><a href="#map/${encodeURIComponent(d.name)}">${TOURS[d.name] ? 'Tour it, or see it on the map' : 'See it on the map'}</a></p></section>` : ''}
-  <section><dl class="facts">${b.bought ? `<dt>Bought</dt><dd>${day(b.bought + 'T12:00')}</dd>` : ''}<dt>Bottle</dt><dd>${b.size} ml</dd>${b.opened > 1 ? `<dt>Woken</dt><dd>${day(b.opened)}</dd>` : ''}${b.saving && b.opened ? `<dt>Was saved for</dt><dd>${esc(b.saving)}</dd>` : ''}</dl></section>
+  <section><dl class="facts">${b.bought ? `<dt>Bought</dt><dd>${day(b.bought + 'T12:00')}</dd>` : ''}<dt>Bottle</dt><dd>${b.size} ml</dd>${b.opened > 1 ? `<dt>Woken</dt><dd>${day(b.opened)}</dd>` : ''}${battleSay(b) ? `<dt>Battles</dt><dd><a href="#play/battle">${battleSay(b)}</a></dd>` : ''}${b.saving && b.opened ? `<dt>Was saved for</dt><dd>${esc(b.saving)}</dd>` : ''}</dl></section>
   <div class="row-btns"><a class="alt" href="#edit/${b.id}">Edit</a><button class="alt" id="again">Add another</button><button class="plain" id="rm">Remove</button></div></div></article>`;
   const coo = () => { const n = +$('#coos').value; $$('.coos svg').forEach((s, i) => s.classList.toggle('y', i < n)); $('#cs').textContent = COOWORDS[n]; $('#cz').hidden = !n; $('#coos').setAttribute('aria-valuetext', n ? `${n} out of 5 coos` : 'Not rated'); };
   coo(); $('#coos').oninput = coo; $('#cz').onclick = () => { $('#coos').value = 0; coo(); $('#coos').onchange(); $('#coos').focus(); }; $('#coos').onchange = () => { b.coos = +$('#coos').value; touch(b); if (b.coos === 5) play('coo'); };
-  $$('.tags input').forEach(i => i.onchange = () => { b.tags = $$('.tags input:checked').map(x => x.value); touch(b); });
   for (const el of [$('#worth'), $('#paid')]) { el.onchange = () => { savePrice(el, b); worthSay(b); }; el.onkeydown = e => { if (e.key === 'Enter') el.blur(); }; }
   photoPart(b); const kept = () => { const v = str($('#sv').value.trim(), 80), u = $('#un').value; if (v === b.saving && u === b.until) return; b.saving = v; b.until = u; touch(b); toast(v ? 'Saved for later.' : 'Not saved for anything now.'); };
   if ($('#sv')) { $('#sv').onchange = $('#un').onchange = kept; $('#sv').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); }; }
@@ -337,7 +340,7 @@ function pourRig(b) {
     if (v === 'awake' && !b.finished) { if (b.boxed) { b.boxed = false; again().cork(); } else cork(); return; }
     b.finished = 0; b.opened = v === 'awake' ? b.opened || 1 : 0; touch(b); again(); };
   function panel() {
-    worthSay(b); const on = document.activeElement, held = pb.contains(on) && (on.name === 'state' ? '[name=state]:checked' : '#act'), is = stateOf(b), lastly = b.pours.at(-1);
+    worthSay(b); tastePart(b); const on = document.activeElement, held = pb.contains(on) && (on.name === 'state' ? '[name=state]:checked' : '#act'), is = stateOf(b), lastly = b.pours.at(-1);
     const [act, label, say] = is === 'angels' ? [null, '', b.finished > 1 ? `Finished ${day(b.finished)}. The angels have it now.` : 'Empty. Nobody wrote down the day, and the angels have it now.'] : b.boxed ? [unbox, 'Take it out of the box', 'Still in its box.'] : is === 'asleep' ? [cork, 'Pull the cork', 'Fast asleep. Nobody has opened it yet.'] : glass ? [drink, 'Drink it', 'A 1.5 oz dram, poured.'] : [pour, 'Pour a dram', lastly ? `Last poured ${day(lastly.t)}.` : 'Awake, and good company.'];
     pb.innerHTML = `${act ? `<button class="go" id="act">${label}</button>` : ''}<p>${say}${glass ? ' <button class="plain" id="undo">Pour it back</button>' : ''}</p>${glass && entry ? `<div class="f"><div><label class="t" for="with">Sharing it with</label><input id="with" list="pals" maxlength="120" autocomplete="off" enterkeyhint="done" placeholder="Nobody, or a few names" value="${esc(entry.w)}"><datalist id="pals">${company().map(([n]) => `<option value="${esc(n)}">`).join('')}</datalist></div></div>` : ''}${stateBox(is)}`;
     if (act) $('#act').onclick = () => { watch(); act(); }; if ($('#with')) { $('#with').onchange = e => { entry.w = str(e.target.value.trim(), 120); touch(b); drams(b); }; $('#with').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); }; } drams(b); if (glass) $('#undo').onclick = undo; $$('[name=state]', pb).forEach(x => x.onchange = () => become(x.value)); if (held) $(held)?.focus({ preventScroll: true });
@@ -495,6 +498,8 @@ let wx = 'any', openOnly = true, tickT;
 VIEWS.play = a => playRoom(a); // games.js
 VIEWS.label = a => labelPage(a); // labels.js
 VIEWS.sync = () => syncPage(); // sync.js
+VIEWS.taste = () => tastePage(); // taste.js
+VIEWS.guests = () => guestsPage(); VIEWS.menu = a => guestPage(a); // menu.js
 VIEWS.cheers = a => cheersPage(a); VIEWS.scotland = () => scotlandPage(); // effects.js
 VIEWS.bar = a => barTV(a); VIEWS.jukebox = () => jukebox(); // tv.js
 VIEWS.pick = () => {
@@ -527,6 +532,7 @@ VIEWS.ledger = () => {
   const pals = company(), want = wishes(), demoN = all().filter(b => b.id.startsWith('demo-')).length;
   const cell = {}; list.forEach(b => (cell[b.smoke + '-' + b.rich] ??= []).push(b)); const top = Math.max(1, ...Object.values(cell).map(a => a.length)), shade = n => n ? HEAT[Math.min(5, 1 + Math.floor((n - 1) / Math.max(1, top) * 5))] : HEAT[0];
   view.innerHTML = `<div class="page pad"><h1>The ledger</h1>${list.length ? `<dl class="nums"><div><dt>bottles, ${list.filter(b => b.opened).length} of them awake</dt><dd>${list.length}</dd></div><div><dt>years in the cask, all told</dt><dd>${ages.reduce((s, b) => s + b.age, 0)}</dd></div>${old ? `<div><dt>oldest: <a href="#b/${old.id}">${esc(nameOf(old))}</a></dt><dd>${old.age}</dd></div>` : ''}${strong ? `<div><dt>strongest: <a href="#b/${strong.id}">${esc(nameOf(strong))}</a></dt><dd>${strong.abv}%</dd></div>` : ''}</dl>
+  <section class="sec"><h2>Your taste</h2><p>${known().length >= ENOUGH ? `What you go for, what to open next and what to buy, worked out from ${known().length} bottles.` : `The app can tell what you like once you have rated ${ENOUGH} bottles, or played a Battle of the Bottles.`}</p><p style="margin-top:14px"><a class="go" href="#taste">See your taste</a></p></section>
   ${worthPart(list)}
   <section class="sec"><h2>Your tartan</h2><p>Woven from your shelf. Each region has its own yarn, and the more bottles it has, the wider its stripe.</p><div class="cloth" style="${CHAR ? '' : 'image-rendering:pixelated;'}margin-top:14px"><div class="warp" style="background:url(${t.warp}) 0 0/${t.size}px 100%"></div><div class="weft" style="background:url(${t.url}) 0 0/${t.size}px"></div></div><ul class="yarns">${Object.keys(REGIONS).filter(r => c[r]).map(r => `<li><i style="background:${yarn(r)}"></i>${REGIONS[r].name} ${c[r]}</li>`).join('')}</ul></section>
   <section class="sec"><h2>What you lean toward</h2><p>Every bottle by smoke and body. Tap a square to see what is in it.</p><div class="fmap"><div class="ay"><span>No smoke</span><span>Bonfire</span></div>${[5, 4, 3, 2, 1, 0].map(s => [0, 1, 2, 3, 4, 5].map(r => { const n = cell[s + '-' + r]?.length || 0, bg = shade(n); return `<button data-k="${s}-${r}" aria-pressed="false" aria-label="Smoke ${s} of 5, body ${r} of 5: ${plural(n, 'bottle')}" style="background:${bg};color:${CHAR ? HEAT.indexOf(bg) > 3 ? '#1a120c' : '#fff' : HEAT.indexOf(bg) > 3 ? '#fff' : 'var(--ink)'}"${n ? '' : ' disabled'}>${n || ''}</button>`; }).join('')).join('')}<div></div><div class="ax" style="grid-column:2/5;justify-content:flex-start">Light</div><div class="ax" style="grid-column:5/8;justify-content:flex-end">Rich</div></div><div id="fk" aria-live="polite"></div></section>
@@ -578,7 +584,7 @@ VIEWS.prices = k0 => {
 };
 
 /* ---------- copies: a link, a file or a short "load=" code ---------- */
-const record = () => ({ app: 'wee-dram', v: 1, bottles: S.bottles.filter(b => !b.id.startsWith('demo-')), nights: S.nights });
+const record = () => ({ app: 'wee-dram', v: 1, bottles: S.bottles.filter(b => !b.id.startsWith('demo-')), nights: S.nights, battles: S.battles });
 const b64 = u => { let s = ''; for (const c of u) s += String.fromCharCode(c); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 async function pack(o) { const s = new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('deflate-raw')); return b64(new Uint8Array(await new Response(s).arrayBuffer())); }
 async function unpack(t) { const u = Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)); return JSON.parse(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()); }
@@ -614,10 +620,10 @@ function stock() {
   S.bottles = S.bottles.filter(b => !b.id.startsWith('demo-') && (now.has(b.id) || b.t >= COUNTED || !/^v\d/.test(b.id))); S.count = COUNT;
 }
 async function takeIn(text) {
-  let list, nights = []; try { if (/^load=/.test(text)) list = fromCode(text.slice(5)); else { const j = /^shelf=/.test(text) ? await unpack(text.slice(6)) : JSON.parse(text); if (!Array.isArray(j.bottles)) throw 0; list = j.bottles.map(clean); nights = j.nights; } } catch { ask(`<h2>That copy could not be read</h2><p>It may have been cut short on the way. Send it again, or use a backup file.</p><div class="row-btns"><button class="go" data-x>OK</button></div>`); return; }
-  const old = Array.isArray(nights) && merge(S.nights, nights, cleanNight).size; if (old) keep();
+  let list, nights = [], fights = []; try { if (/^load=/.test(text)) list = fromCode(text.slice(5)); else { const j = /^shelf=/.test(text) ? await unpack(text.slice(6)) : JSON.parse(text); if (!Array.isArray(j.bottles)) throw 0; list = j.bottles.map(clean); nights = j.nights; fights = j.battles; } } catch { ask(`<h2>That copy could not be read</h2><p>It may have been cut short on the way. Send it again, or use a backup file.</p><div class="row-btns"><button class="go" data-x>OK</button></div>`); return; }
+  const old = (Array.isArray(nights) ? merge(S.nights, nights, cleanNight).size : 0) + (Array.isArray(fights) ? merge(S.battles, fights, cleanBattle).size : 0); if (old) keep();
   const mine = new Map(S.bottles.map(b => [b.id, b])), fresh = list.filter(b => !mine.has(b.id)), newer = list.filter(b => mine.has(b.id) && b.t > mine.get(b.id).t), add = fresh.filter(b => !b.gone && !b.wish).length, hope = fresh.filter(b => !b.gone && b.wish).length;
-  if (!add && !newer.length && !hope) { toast(old ? 'The tasting nights in that copy are here now.' : 'Nothing new in that copy. This device is up to date.'); return; }
+  if (!add && !newer.length && !hope) { toast(old ? 'The tasting nights and battles in that copy are here now.' : 'Nothing new in that copy. This device is up to date.'); return; }
   ask(`<h2>${add ? `Put ${plural(add, 'bottle')} on the shelf?` : newer.length ? `Update ${plural(newer.length, 'bottle')}?` : `Add ${plural(hope, 'bottle')} to the wish list?`}</h2><p>${[hope && (add || newer.length) ? `${plural(hope, 'bottle')} for the wish list ${hope === 1 ? 'comes' : 'come'} along.` : '', add && newer.length ? `${plural(newer.length, 'bottle')} you already have will be updated.` : '', all().some(b => !b.id.startsWith('demo-')) ? 'Everything else on this device stays as it is.' : ''].filter(Boolean).join(' ')}</p><div class="row-btns"><button class="go" id="yes">${add ? 'Put them up' : newer.length ? 'Update' : 'Add'}</button><button class="alt" data-x>Not now</button></div>`, d => $('#yes', d).onclick = () => { d.close(); S.bottles = S.bottles.filter(b => !newer.some(n => n.id === b.id) && !b.id.startsWith('demo-')).concat(newer, fresh); if (keep()) toast('Done. Slàinte.'); play('clink'); filter = { q: '', s: 'all' }; draw(); });
 }
 
@@ -635,9 +641,8 @@ async function fresh() {
 }
 document.addEventListener('visibilitychange', fresh); addEventListener('pageshow', fresh);
 
-stock();
+if (VISITOR) S = { ...S, bottles: [], nights: [], battles: [], ring: null }; else stock(); // a guest gets the menu and nothing else
 setLook();
-navigator.storage?.persist?.().catch(() => {});
-go(); bringAll();
-sync(); tellNav();
-armBells(); document.addEventListener('visibilitychange', () => { if (!document.hidden) { setSky(); armBells(); } });
+if (!VISITOR) navigator.storage?.persist?.().catch(() => {});
+go();
+if (!VISITOR) { bringAll(); sync(); tellNav(); armBells(); } if (!VISITOR) document.addEventListener('visibilitychange', () => { if (!document.hidden) { setSky(); armBells(); } });

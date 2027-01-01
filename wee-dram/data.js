@@ -430,4 +430,14 @@ Crown Royal|Northern Harvest Rye||45|@world|0|3|3|dumpy clear f3efe4 4a3a24 c9a2
     look: look || LOOKS[maker], usd: +usd || null };
 });
 
-const TAGS = ['Smoke', 'Seaweed', 'Bandages', 'Honey', 'Heather', 'Apple', 'Pear', 'Orange', 'Christmas cake', 'Raisin', 'Cherry', 'Banana', 'Vanilla', 'Toffee', 'Chocolate', 'Coffee', 'Ginger', 'Black pepper', 'Oak', 'Leather', 'Biscuit', 'Hay', 'Salt', 'Wet dog'];
+// The flavor words, by family. A word that is in use may move to another family, but must not be renamed or dropped: bottles keep them as they are written here.
+const FLAVORS = [
+  ['smoke', 'Smoke and sea', ['Smoke', 'Bonfire', 'Bandages', 'Seaweed', 'Salt']],
+  ['sweet', 'Sweet', ['Honey', 'Vanilla', 'Toffee', 'Chocolate', 'Maple syrup']],
+  ['fruit', 'Fresh fruit', ['Apple', 'Pear', 'Orange', 'Lemon', 'Peach', 'Cherry', 'Banana', 'Coconut']],
+  ['cake', 'Dried fruit and nuts', ['Raisin', 'Fig', 'Christmas cake', 'Walnut']],
+  ['spice', 'Spice', ['Ginger', 'Cinnamon', 'Clove', 'Black pepper']],
+  ['wood', 'Wood and leather', ['Oak', 'Leather', 'Tobacco', 'Coffee']],
+  ['grain', 'Grain and flowers', ['Biscuit', 'Fresh bread', 'Hay', 'Heather']],
+  ['odd', 'Odd ones', ['Wet dog', 'Old rope']],
+], TAGS = FLAVORS.flatMap(f => f[2]); // 36 at most: a guest menu (menu.js) has one character for each

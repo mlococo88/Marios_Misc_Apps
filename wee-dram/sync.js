@@ -2,7 +2,7 @@
 'use strict';
 /* G is what this device knows about GitHub. It has its own storage name, so the token never gets into a backup, a link or the shared file.
    { repo, token, at (last time in step), sig (the shelf as it was then), sent [photos that are up], drop [photos to take down], woe (what went wrong last) }
-   In the repository, in the folder wee-dram: shelf.json (bottles, wishes, tasting nights, best scores, distillery tours) and photos/ (his photos, and the labels he cut out of them). The rest of that repository is other work of his: never read, list or write outside the folder. */
+   In the repository, in the folder wee-dram: shelf.json (bottles, wishes, tasting nights, battles, best scores, distillery tours) and photos/ (his photos, and the labels he cut out of them). The rest of that repository is other work of his: never read, list or write outside the folder. */
 const GKEY = 'wee-dram-github', HOME = 'mlococo88/Temp_App_ouputs', DIR = 'wee-dram/', FILE = DIR + 'shelf.json', PHOTOS = DIR + 'photos/', FORMAT = 1;
 let G = readG();
 function readG() { try { const g = JSON.parse(localStorage.getItem(GKEY)); if (g?.token && g.repo) return { sent: [], drop: [], ...g }; } catch {} return {}; }
@@ -53,9 +53,9 @@ function merge(mine, theirs, tidy) { // in place: the page on screen holds on to
   return got;
 }
 const newerHere = (mine, theirs) => { const t = new Map((theirs || []).filter(x => x?.id).map(x => [x.id, +x.t || 0])); return mine.filter(x => !t.has(x.id) || x.t > t.get(x.id)); };
-const ours = () => record().bottles, sig = () => [...ours(), ...S.nights].map(x => x.id + x.t).join() + JSON.stringify(S.best) + JSON.stringify(S.tours);
+const ours = () => record().bottles, sig = () => [...ours(), ...S.nights, ...S.battles].map(x => x.id + x.t).join() + JSON.stringify(S.best) + JSON.stringify(S.tours);
 // one line for each bottle, so the history on GitHub shows what changed
-const asFile = () => { const l = a => a.length ? `[\n${a.map(x => JSON.stringify(x)).join(',\n')}\n]` : '[]'; return `{"app":"wee-dram","v":${FORMAT},\n"best":${JSON.stringify(S.best)},\n"tours":${JSON.stringify(S.tours)},\n"nights":${l(S.nights)},\n"bottles":${l(ours())}}\n`; };
+const asFile = () => { const l = a => a.length ? `[\n${a.map(x => JSON.stringify(x)).join(',\n')}\n]` : '[]'; return `{"app":"wee-dram","v":${FORMAT},\n"best":${JSON.stringify(S.best)},\n"tours":${JSON.stringify(S.tours)},\n"nights":${l(S.nights)},\n"battles":${l(S.battles)},\n"bottles":${l(ours())}}\n`; };
 
 /* ---------- one round: fetch, join, send back what is newer here ---------- */
 let syncing = null, soon = 0;
@@ -67,11 +67,11 @@ async function oneRound() {
     for (let i = 0; ; i++) {
       const { sha, data } = await pull(g); if (G.token !== g.token) return false; // stopped meanwhile
       const seen = data || {}, best = Object.fromEntries(Object.entries(seen.best || {}).filter(([k, v]) => /^\w{1,12}$/.test(k) && v > 0));
-      got = new Set([...got, ...merge(S.bottles, seen.bottles, clean), ...merge(S.nights, seen.nights, cleanNight)]);
+      got = new Set([...got, ...merge(S.bottles, seen.bottles, clean), ...merge(S.nights, seen.nights, cleanNight), ...merge(S.battles, seen.battles, cleanBattle)]);
       for (const k in best) S.best[k] = better(k, S.best[k], +best[k]);
       const tours = cleanTours(seen.tours); for (const k in tours) S.tours[k] = Math.min(S.tours[k] || Infinity, tours[k]); // the day he first saw it
-      const send = newerHere(ours(), seen.bottles), nights = newerHere(S.nights, seen.nights), mark = sig(), up = send.length || nights.length || Object.keys(S.best).some(k => S.best[k] !== best[k]) || Object.keys(S.tours).some(k => S.tours[k] !== tours[k]);
-      if (up) try { await hub(`/contents/${FILE}`, { method: 'PUT', body: { message: `Wee Dram: ${send.length > 3 ? plural(send.length, 'bottle') : send.map(nameOf).join(', ') || (nights.length ? 'a tasting night' : Object.keys(S.tours).some(k => !tours[k]) ? 'a distillery tour' : 'best scores')}`, content: to64(new TextEncoder().encode(asFile())), sha } }, g); } catch (e) { if (e.kind === 'clash' && i < 4) continue; throw e.kind === 'gone' ? woe('rights') : e.kind === 'clash' ? woe('busy') : e; }
+      const send = newerHere(ours(), seen.bottles), nights = newerHere(S.nights, seen.nights), fights = newerHere(S.battles, seen.battles), mark = sig(), up = send.length || nights.length || fights.length || Object.keys(S.best).some(k => S.best[k] !== best[k]) || Object.keys(S.tours).some(k => S.tours[k] !== tours[k]);
+      if (up) try { await hub(`/contents/${FILE}`, { method: 'PUT', body: { message: `Wee Dram: ${send.length > 3 ? plural(send.length, 'bottle') : send.map(nameOf).join(', ') || (nights.length ? 'a tasting night' : fights.length ? 'a battle of the bottles' : Object.keys(S.tours).some(k => !tours[k]) ? 'a distillery tour' : 'best scores')}`, content: to64(new TextEncoder().encode(asFile())), sha } }, g); } catch (e) { if (e.kind === 'clash' && i < 4) continue; throw e.kind === 'gone' ? woe('rights') : e.kind === 'clash' ? woe('busy') : e; }
       if (G.token !== g.token) return false; G.sig = mark; break;
     }
     G.at = Date.now(); keep(); // always: from here on the built-in list no longer fills an empty device
@@ -81,7 +81,7 @@ async function oneRound() {
   return !G.woe;
 }
 function showNew(ids) { // what came in goes on the screen, but not while he is in the middle of something
-  if ($('form') || $('#dlg').open || ['play', 'pick', 'map', 'sync', 'scotland', 'cheers', 'bar', 'jukebox', 'label'].includes(here.v) || $('#undo') || document.activeElement?.matches('textarea,input:not([type=checkbox],[type=radio])')) { if (here.v === 'shelf' && $('.panels')) { arrive = false; panels(); } return; }
+  if ($('form') || $('#dlg').open || ['play', 'pick', 'map', 'sync', 'guests', 'menu', 'scotland', 'cheers', 'bar', 'jukebox', 'label'].includes(here.v) || $('#undo') || document.activeElement?.matches('textarea,input:not([type=checkbox],[type=radio])')) { if (here.v === 'shelf' && $('.panels')) { arrive = false; panels(); } return; }
   if (here.v === 'b' && !ids.has(here.a)) return; const y = scrollY; rig?.stop(); rig = null; arrive = false; draw(); scrollTo(0, y);
 }
 const tellNav = () => { const a = $('#nav [data-v=ledger]'), bad = !!G.woe && !passing(G.woe); a.classList.toggle('woe', bad); bad ? a.setAttribute('aria-label', 'Ledger, syncing has stopped') : a.removeAttribute('aria-label'); };

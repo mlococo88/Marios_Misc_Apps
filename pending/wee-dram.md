@@ -8,11 +8,14 @@ Open items, decisions and notes from other chats for `wee-dram/`. See the [READM
 - **Ask Mario about these** (second video, 2026-12-31; they are in the app as the best guess): which Singleton of Glen Ord it is. Macallan No. 3 and No. 4, Lasanta 15, Laphroaig 11 and Ardbeg Dolce: he did not say, they look unopened. Answered 2027-01-01: the Crown Royals, the year of the second Midleton (2013), the blue Jameson, the black Offerman box (open).
 - **A later video or count:** compare with `wee-dram/shelf.json` in `Temp_App_ouputs` once a device is connected, not with `HOUSE`. For devices that are not connected, write the new `HOUSE` and raise `COUNT` and `COUNTED`; ids are the line in `CATALOG` and the how-manieth, so keep the order.
 - `HOUSE` in `app.js` stays as the start of the shelf on a device that is not connected. A connected device ignores it.
-- **Try on real devices:** knocking two phones together, shaking, and tilting. The strengths (`jolted()` in `effects.js`) were chosen without a phone at hand.
+- **Try on real devices:** scanning the guest menu from his tablet with a phone, knocking two phones together, shaking, and tilting. The strengths (`jolted()` in `effects.js`) were chosen without a phone at hand.
 - Do not put a token in this repository: it is public.
 
 ## Decisions
 
+- **The guest menu never shows a price, a note or a photo** (promised to Mario with the suggestion, 2027-01-01), and a guest's phone stores nothing. What a guest picks is shown on their own phone; it does not arrive on his tablet, as that would need a server.
+- **Flavor words are kept as written** in `FLAVORS` (`data.js`): add at the end of the list only if the guest links already sent do not matter, because a link holds the position of a word. 36 is the most one character can hold.
+- **What counts as liking a bottle** (`known()` in `taste.js`): coos first, battles second. Pours do not count: a bottle that is poured often may just be the everyday one.
 - **Questions about a bottle** (`questions.js`): never a guess. A bottle that is new in `CATALOG` gets a line in `CASKS`, and in `KINDS` if it has no distillery in the table, only if the makers or several shops agree; else it stays out and the question is free. About thirty of the 89 have no line in `CASKS` yet. A `STORIES` question must not give the name away.
 - **Two looks.** Railway poster is the default; Peat and char is the second (the round button at the top of the shelf, or the ledger's settings). Each device remembers its own.
 - **The catalog only grows.** `CATALOG` in `data.js` is addressed by line number in `#load=` links, so add new bottles at the end and never reorder or remove a line.
