@@ -10,16 +10,19 @@ const nameOf = b => [b.maker, String(b.expr) === String(b.maker) ? '' : b.expr].
 const distOf = b => DISTILLERIES.find(d => d.name === b.dist);
 
 /* ---------- the record ----------
-   { v, bottles: [...], nights: [...] (tasting nights, games.js), look, still, sound, sway (feels tilting, shaking and knocks), sky (here | scot), tagged, best, saved,
+   { v, bottles: [...], nights: [...] (tasting nights, games.js), look, still, sound, sway (feels tilting, shaking and knocks), sky (here | scot), tagged, best, taught { game: 1 } (its rules have been shown on this device), saved,
      tours { distillery: when he got its stamp }, seenTo { distillery: [how far into the film, how much of it he has seen], seconds, this device only } }
    bottle: id, maker, expr, age, abv, size (ml), dist, region, smoke, rich, color, look, boxed,
            opened, finished (when, or 0; 1 = opened, nobody knows when),
            price (paid, $), worths [{t, v}] (his own figure for a full one, $, newest last, v null = back to the usual price),
-           bought, notes, tags, coos, pours [{t, w (who shared it)}], photo (its name, sync.js), t = last change, gone = removed,
+           bought, notes, tags, coos, pours [{t, w (who shared it)}], photo (its name, sync.js),
+           mylab, mybox (a label and the front of a box that he cut out of a photo himself, labels.js), t = last change, gone = removed,
            wish (on the wish list, not on the shelf), max (what he would pay for it, $), saving, until (what and which day a sleeping one is kept for).
    Two copies are joined bottle by bottle: the one with the newer t wins. A removed bottle stays in the list as gone, so it stays removed. */
 const num = (v, lo, hi, d) => { const n = +v; return v !== '' && v != null && isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
 const str = (v, n) => String(v ?? '').slice(0, n);
+const PICNAME = /^[\w-]{1,60}\.jpg$/, hex6 = v => /^[0-9a-f]{6}$/i.test(v) ? v : '6b4a2e';
+const cleanCut = (k, m) => m && PICNAME.test(m.p) ? { [k]: { p: m.p, r: num(m.r, .15, 6, 1), ...(k === 'mybox' ? { c: hex6(m.c), t: hex6(m.t), tube: !!m.tube } : { w: num(m.w, .3, 1, .96), y: num(m.y, 0, 1, .4) }), of: PICNAME.test(m.of) ? m.of : '', q: Array.isArray(m.q) && m.q.length === 10 && m.q.every(v => Math.abs(v) <= 1) ? m.q.map(Number) : null } } : {};
 function clean(b) {
   const size = num(b.size, 20, 6000, 750);
   return { id: str(b.id, 40).replace(/[^\w-]/g, '') || uid(), maker: str(b.maker, 60), expr: str(b.expr, 80), age: num(b.age, 1, 100, null), abv: num(b.abv, 1, 96, null), size,
@@ -28,12 +31,12 @@ function clean(b) {
     notes: str(b.notes, 4000), tags: Array.isArray(b.tags) ? b.tags.filter(t => TAGS.includes(t)) : [], coos: Math.round(num(b.coos, 0, 5, 0)),
     worths: Array.isArray(b.worths) ? b.worths.slice(-60).map(w => ({ t: num(w && w.t, 0, 9e15, 0), v: num(w && w.v, 0, 1e7, null) })) : [],
     pours: Array.isArray(b.pours) ? b.pours.slice(-500).map(p => ({ t: num(p && p.t, 0, 9e15, 0), ...(p && p.w ? { w: str(p.w, 120) } : {}) })) : [],
-    wish: !!b.wish, max: num(b.max, 0, 1e7, null), saving: str(b.saving, 80), until: /^\d{4}-\d\d-\d\d$/.test(b.until) ? b.until : '', photo: /^[\w-]{1,60}\.jpg$/.test(b.photo) ? b.photo : '', t: num(b.t, 0, 9e15, 0), gone: !!b.gone };
+    wish: !!b.wish, max: num(b.max, 0, 1e7, null), saving: str(b.saving, 80), until: /^\d{4}-\d\d-\d\d$/.test(b.until) ? b.until : '', photo: PICNAME.test(b.photo) ? b.photo : '', ...cleanCut('mylab', b.mylab), ...cleanCut('mybox', b.mybox), t: num(b.t, 0, 9e15, 0), gone: !!b.gone };
 }
 const cleanTours = o => Object.fromEntries(Object.entries(o || {}).filter(([k, t]) => DISTILLERIES.some(d => d.name === k) && t > 0).map(([k, t]) => [k, +t]));
 function read() {
-  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && Array.isArray(j.bottles)) return { v: 1, bottles: j.bottles.map(clean), nights: (Array.isArray(j.nights) ? j.nights : []).map(cleanNight), look: j.look === 'char' ? 'char' : 'poster', still: !!j.still, sky: j.sky === 'scot' ? 'scot' : 'here', sound: j.sound !== false, tagged: !!j.tagged, best: Object.fromEntries(Object.entries(j.best || {}).filter(([k, v]) => /^\w{1,12}$/.test(k) && v > 0).map(([k, v]) => [k, +v])), tours: cleanTours(j.tours), seenTo: Object.fromEntries(Object.entries(j.seenTo || {}).filter(([k, v]) => TOURS[k] && Array.isArray(v) && v.length === 2 && v.every(x => x >= 0)).map(([k, v]) => [k, v.map(Number)])), sway: typeof j.sway === 'boolean' ? j.sway : null, saved: +j.saved || 0 }; } catch {}
-  return { v: 1, bottles: [], nights: [], look: 'poster', sound: true, best: {}, tours: {}, seenTo: {}, saved: 0 };
+  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && Array.isArray(j.bottles)) return { v: 1, bottles: j.bottles.map(clean), nights: (Array.isArray(j.nights) ? j.nights : []).map(cleanNight), look: j.look === 'char' ? 'char' : 'poster', still: !!j.still, sky: j.sky === 'scot' ? 'scot' : 'here', sound: j.sound !== false, tagged: !!j.tagged, best: Object.fromEntries(Object.entries(j.best || {}).filter(([k, v]) => /^\w{1,12}$/.test(k) && v > 0).map(([k, v]) => [k, +v])), tours: cleanTours(j.tours), seenTo: Object.fromEntries(Object.entries(j.seenTo || {}).filter(([k, v]) => TOURS[k] && Array.isArray(v) && v.length === 2 && v.every(x => x >= 0)).map(([k, v]) => [k, v.map(Number)])), sway: typeof j.sway === 'boolean' ? j.sway : null, taught: Object.fromEntries(Object.keys(j.taught || {}).filter(k => RULES[k]).map(k => [k, 1])), saved: +j.saved || 0 }; } catch {}
+  return { v: 1, bottles: [], nights: [], look: 'poster', sound: true, best: {}, tours: {}, seenTo: {}, taught: {}, saved: 0 };
 }
 let S = read();
 function keep() { try { localStorage.setItem(KEY, JSON.stringify(S)); later(); return true; } catch { toast('This browser would not save that. Check that it is not in private mode or out of space.'); return false; } }
@@ -70,7 +73,10 @@ const LOOKBTN = () => `<button class="look" aria-label="${CHAR ? 'Switch to the 
 
 /* ---------- small helpers ---------- */
 let toastT; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3600); }
-function ask(html, wire) { const d = $('#dlg'); d.innerHTML = html; d.onclose = () => { if (!d.open) d.innerHTML = ''; }; d.showModal(); $$('[data-x]', d).forEach(x => x.onclick = () => d.close()); wire && wire(d); return d; }
+function ask(html, wire) { const d = $('#dlg'); d.className = ''; d.removeAttribute('closedby'); d.innerHTML = html; const h = $('h2', d); if (h) { h.id = 'dlgh'; d.setAttribute('aria-labelledby', 'dlgh'); } else d.removeAttribute('aria-labelledby'); d.onclose = () => { if (!d.open) d.innerHTML = ''; }; d.showModal(); $$('[data-x]', d).forEach(x => x.onclick = () => d.close()); wire && wire(d); return d; }
+// a dialog with closedby=any also closes with a tap beside it. Safari does not know that yet
+if (!('closedBy' in HTMLDialogElement.prototype)) { const d = $('#dlg'), beside = e => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; }; let from = false;
+  d.addEventListener('pointerdown', e => { from = d.getAttribute('closedby') === 'any' && beside(e); }); d.addEventListener('pointerup', e => { if (from && beside(e)) d.close(); }); }
 const back = (to = '#shelf') => `<a class="back" href="${to}" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>`;
 const skyOf = r => `--sky:${SCENES[r].sky};--low:${SCENES[r].low};--ground:${SCENES[r].ground};--yarn:${yarn(r)};--yink:${CHAR ? '#efe5d4' : REGIONS[r].ink}`;
 
@@ -175,10 +181,10 @@ function go() {
   if (n.v === 'add' && n.a === '' && location.hash.startsWith('#add=')) n.v = 'add';
   if (was.v === 'shelf') { shelfAt.y = scrollY; $$('.row').forEach(r => shelfAt.rows[r.dataset.r] = r.scrollLeft); }
   if (/^(load|shelf)=/.test(n.v)) { const code = location.hash.slice(1); history.replaceState(null, '', '#shelf'); here = { v: 'shelf', a: '' }; draw(); takeIn(code); return; }
-  here = n; rig?.stop(); rig = null;
+  here = n; rig?.stop(); rig = null; if ($('#dlg').open) $('#dlg').close();
   arrive = was.v !== 'b';
   const swap = () => { draw(); if (here.v === 'shelf') { $$('.row').forEach(r => r.scrollLeft = shelfAt.rows[r.dataset.r] || 0); scrollTo(0, shelfAt.y); sweep(); } else scrollTo(0, 0); };
-  const focus = () => { const h = was.v === 'b' && here.v === 'shelf' ? $(`[data-b="${was.a}"]`) : $('h1', view); if (h && was.v) { if (h.tagName === 'H1') h.tabIndex = -1; h.focus({ preventScroll: true }); } };
+  const focus = () => { const h = was.v === 'b' && here.v === 'shelf' ? $(`[data-b="${was.a}"]`) : $('h1', view); if (h && was.v) { if (h.tagName === 'H1') h.tabIndex = -1; h.focus({ preventScroll: true }); } teach(); };
   // the bottle travels between the shelf and its own page
   const tag = id => { const e = id && $(`[data-b="${CSS.escape(id)}"] .btl`); if (e) e.style.viewTransitionName = 'bottle'; return e; };
   if (!document.startViewTransition || calm.matches || !was.v) { swap(); focus(); return; }
@@ -207,7 +213,7 @@ function panels() {
   const list = shelf().filter(b => st(b) && hit(b)), want = q.length && wishes().find(hit), el = $('.panels');
   el.innerHTML = Object.keys(REGIONS).map(r => {
     const bs = list.filter(b => b.region === r).sort(byName); if (!bs.length) return '';
-    return `<section class="panel${bs.length < 7 ? ' half' : ''}" style="${skyOf(r)}${CHAR ? charPanel(r, bs) : ''}"><header><h2>${REGIONS[r].name}</h2><p>${plural(bs.length, 'bottle')}. ${REGIONS[r].line}</p></header>${sceneSVG(r)}${souls(S.bottles.filter(b => b.finished && !b.gone && !b.wish && b.region === r))}<div class="ledge"></div><div class="dim"></div><ul class="row" data-r="${r}">${bs.map((b, i) => `<li style="--i:${i}"><a class="bt" href="#b/${b.id}" data-b="${b.id}">${bottleSVG(b).replace(' href="labels', ' data-h="labels')}${S.tagged && worth(b) ? `<em class="tag">${money(worth(b))}</em>` : ''}${saved(b) ? '<em class="tag kept">saved</em>' : ''}<span><b>${esc(b.maker)}</b><i>${esc(b.expr === b.maker ? '' : b.expr)}</i></span></a></li>`).join('')}</ul></section>`;
+    return `<section class="panel${bs.length < 7 ? ' half' : ''}" style="${skyOf(r)}${CHAR ? charPanel(r, bs) : ''}"><header><h2>${REGIONS[r].name}</h2><p>${plural(bs.length, 'bottle')}. ${REGIONS[r].line}</p></header>${sceneSVG(r)}${souls(S.bottles.filter(b => b.finished && !b.gone && !b.wish && b.region === r))}<div class="ledge"></div><div class="dim"></div><ul class="row" data-r="${r}">${bs.map((b, i) => `<li style="--i:${i}"><a class="bt" href="#b/${b.id}" data-b="${b.id}">${bottleSVG(b).replace(/ href="(labels|blob)/, ' data-h="$1')}${S.tagged && worth(b) ? `<em class="tag">${money(worth(b))}</em>` : ''}${saved(b) ? '<em class="tag kept">saved</em>' : ''}<span><b>${esc(b.maker)}</b><i>${esc(b.expr === b.maker ? '' : b.expr)}</i></span></a></li>`).join('')}</ul></section>`;
   }).join('') || (want ? `<div class="none"><h2>Not yet, but you want it</h2><p>${esc(nameOf(want))} is on your wish list${want.max ? `. You would pay up to ${money(want.max)}` : ''}.</p><a class="go" href="#wishes">Open the wish list</a></div>` : '') || `<div class="none"><h2>No, not that one</h2><p>${q.length ? `Nothing on the shelf matches “${esc(filter.q)}”.` : 'No bottles like that just now.'}</p>${q.length ? `<div class="row-btns" style="justify-content:center"><a class="go" href="#add/${encodeURIComponent(filter.q)}">Add it</a><a class="alt" href="#want/${encodeURIComponent(filter.q)}">Wish for it</a></div>` : ''}</div>`;
   const half = $$('.half', el); if (half.length % 2) half.at(-1).classList.remove('half'); // no gap beside the last one on wide screens
   gather(); wake(); fillPools(); if (document.body.dataset.time) setSky();
@@ -244,10 +250,10 @@ VIEWS.b = id => {
   <div class="pourbox" id="pb"></div>
   ${stateOf(b) === 'asleep' ? `<section id="keepfor"><h2>Saving it for</h2><div class="f"><div class="h"><label class="t" for="sv">What</label><input id="sv" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Our anniversary" value="${esc(b.saving)}"></div><div class="h"><label class="t" for="un">When, if there is a day</label><input id="un" type="date" value="${b.until}"></div></div><p class="hint">Pick for me leaves a saved bottle alone, and the shelf reminds you three weeks ahead.</p></section>` : ''}
   <section><h2>How many coos?</h2><div class="coos"><div class="c" aria-hidden="true">${`<svg viewBox="-2 0 68 60">${COO}</svg>`.repeat(5)}</div><input type="range" id="coos" min="0" max="5" step="1" value="${b.coos}" aria-label="Rating in coos"></div><p class="coosay"><span id="cs"></span> <button class="plain" id="cz">Clear</button></p></section>
+  <section><h2>Photo and label</h2><div id="snap"></div></section>
   <section><h2>What it is worth</h2><div class="f"><div class="h"><label class="t" for="worth">Worth now, $</label>${priceBox('worth', b, 'worth', 'enterkeyhint="done" aria-describedby="wsay"')}</div><div class="h"><label class="t" for="paid">Paid, $</label>${priceBox('paid', b, 'paid', 'enterkeyhint="done"')}</div></div><div id="wsay" aria-live="polite"></div></section>
   <section><h2>What is in there?</h2><div class="tags">${TAGS.map(t => `<label><input type="checkbox" value="${esc(t)}"${b.tags.includes(t) ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div></section>
   <section><h2><label for="notes">Notes</label></h2><textarea id="notes" placeholder="Who gave it to you, what it went with, whether you would buy it again.">${esc(b.notes)}</textarea></section>
-  <section><h2>Photo</h2><div id="snap"></div></section>
   <section id="drams"></section>
   ${d ? `<section><h2>${esc(d.name)}</h2><p>${esc([d.fact, `Founded in ${d.year}.`].filter(Boolean).join(' '))}</p><p style="margin-top:8px"><a href="#map/${encodeURIComponent(d.name)}">${TOURS[d.name] ? 'Tour it, or see it on the map' : 'See it on the map'}</a></p></section>` : ''}
   <section><dl class="facts">${b.bought ? `<dt>Bought</dt><dd>${day(b.bought + 'T12:00')}</dd>` : ''}<dt>Bottle</dt><dd>${b.size} ml</dd>${b.opened > 1 ? `<dt>Woken</dt><dd>${day(b.opened)}</dd>` : ''}${b.saving && b.opened ? `<dt>Was saved for</dt><dd>${esc(b.saving)}</dd>` : ''}</dl></section>
@@ -259,8 +265,8 @@ VIEWS.b = id => {
   photoPart(b); const kept = () => { const v = str($('#sv').value.trim(), 80), u = $('#un').value; if (v === b.saving && u === b.until) return; b.saving = v; b.until = u; touch(b); toast(v ? 'Saved for later.' : 'Not saved for anything now.'); };
   if ($('#sv')) { $('#sv').onchange = $('#un').onchange = kept; $('#sv').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); }; }
   let nt; const saveNotes = () => { clearTimeout(nt); const v = $('#notes')?.value; if (v != null && v !== b.notes) { b.notes = str(v, 4000); touch(b); } }; $('#notes').oninput = () => { clearTimeout(nt); nt = setTimeout(saveNotes, 500); }; $('#notes').onblur = saveNotes;
-  $('#again').onclick = () => { const n = clean({ ...b, id: uid(), opened: 0, finished: 0, pours: [], boxed: false, bought: '', photo: '', saving: '', until: '' }); touch(n); toast(`Another ${b.maker} is on the shelf.`); location.hash = '#b/' + n.id; };
-  $('#rm').onclick = () => ask(`<h2>Remove ${esc(nameOf(b))}?</h2><p>This takes the bottle and its history out of your collection. If you drank it, choose “With the angels” instead and it stays in the ledger.</p><div class="row-btns"><button class="go" id="yes">Remove it</button><button class="alt" data-x>Keep it</button></div>`, d => $('#yes', d).onclick = () => { d.close(); unphoto(b); b.gone = true; touch(b); toast(`${b.maker} is off the shelf.`); location.hash = '#shelf'; });
+  $('#again').onclick = () => { const n = clean({ ...b, id: uid(), opened: 0, finished: 0, pours: [], boxed: false, bought: '', photo: '', mylab: null, mybox: null, saving: '', until: '' }); touch(n); toast(`Another ${b.maker} is on the shelf.`); location.hash = '#b/' + n.id; };
+  $('#rm').onclick = () => ask(`<h2>Remove ${esc(nameOf(b))}?</h2><p>This takes the bottle and its history out of your collection. If you drank it, choose “With the angels” instead and it stays in the ledger.</p><div class="row-btns"><button class="go" id="yes">Remove it</button><button class="alt" data-x>Keep it</button></div>`, d => $('#yes', d).onclick = () => { d.close(); handOver(b); unphoto(b); b.gone = true; touch(b); toast(`${b.maker} is off the shelf.`); location.hash = '#shelf'; });
   rig = pourRig(b);
   // swipe to go along the shelf
   const box = $('.stagebox'); let sx = null, sy; box.onpointerdown = e => { sx = e.target.closest(e.pointerType === 'mouse' ? '#grab,.step,.back' : '.step,.back') ? null : e.clientX; sy = e.clientY; };
@@ -285,7 +291,7 @@ const DRAM_ML = 1.5 * 29.574;
 function pourRig(b) {
   const st = $('#stage'), L = lookOf(b), s = SHAPES[L.shape], K = 1.16, base = 348, rest = { x: 112, y: base - (254 - s.top) * K }, lip = { x: 276, y: 178 }, GX = 292, GK = 1.36, GY = base - 92 * GK;
   let full = fillOf(b), k = 0, pouring = false, glass = 0, entry = null, ang = 0, phi = 0, pv = 0, raf = 0, last = 0, glugT = 0, target = 0, swig = 0, dead = false;
-  st.innerHTML = `<g id="gl" transform="translate(${GX} ${GY}) scale(${GK})"><clipPath id="gc"><path d="${DRAM.in}"/></clipPath><path d="${DRAM.path}" fill="#fff" fill-opacity=".34"/><g clip-path="url(#gc)"><path id="gw" fill="${WHISKY[b.color]}"/></g><path d="M-17 34C-19 48-14 58-9 62" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/><path d="${DRAM.path}" fill="none" stroke="${CHAR ? '#d9e2df' : '#5d7d86'}" stroke-width="${CHAR ? .8 : 1.5}"/>${CHAR ? charGlass() : ''}</g><path id="jet" fill="none" stroke="${WHISKY[b.color]}" stroke-linecap="round"/><g id="grab"><rect x="-10" y="-20" width="120" height="290" fill="transparent"/>${b.boxed ? boxArt(b, false, true) : bottleArt(b, { lq: true, big: true })}</g>`;
+  st.innerHTML = `<g id="gl" transform="translate(${GX} ${GY}) scale(${GK})"><clipPath id="gc"><path d="${DRAM.in}"/></clipPath><path d="${DRAM.path}" fill="#fff" fill-opacity=".34"/><g clip-path="url(#gc)"><path id="gw" fill="${WHISKY[b.color]}"/></g><path d="M-17 34C-19 48-14 58-9 62" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/><path d="${DRAM.path}" fill="none" stroke="${CHAR ? '#d9e2df' : '#5d7d86'}" stroke-width="${CHAR ? .8 : 1.5}"/>${CHAR ? charGlass() : ''}</g><path id="jet" fill="none" stroke="${WHISKY[b.color]}" stroke-linecap="round"/><g id="grab"><rect x="-10" y="-20" width="120" height="290" fill="transparent"/>${b.boxed ? boxArt(b, true) : bottleArt(b, { lq: true, big: true })}</g>`;
   const G = $('#grab'), gl = $('#gl'), lq = $('.lq', G), gw = $('#gw'), jet = $('#jet'), pb = $('#pb');
   const lean = () => { for (let a = 40; a < 140; a += 2) { const r = a * Math.PI / 180; if (surfaceAt(s.pts, s.vol, full, a) <= (50 + s.cap) * Math.sin(r) + s.top * Math.cos(r)) return a + 5; } return 140; }; // how far it leans before the whisky reaches the lip
   let goal = 0;
@@ -393,14 +399,14 @@ VIEWS.edit = a => {
   <fieldset><legend>Whisky color</legend><div class="sw">${swatches('color', WHISKY.map((_, i) => i), b.color, v => `<span style="--c:${WHISKY[v]}"></span>`)}</div></fieldset>
   <fieldset><legend>Bottle shape</legend><div class="sw">${swatches('shape', Object.keys(SHAPES), lk.shape, v => `<span>${bottleSVG({ maker: '', expr: '', look: `${v} clear f3eee2 f3eee2 2a2a2a`, color: 2, opened: 1 })}</span>`)}</div></fieldset>
   <fieldset><legend>Glass</legend><div class="sw">${swatches('glass', Object.keys(GLASS), lk.glass, v => `<span style="--c:${GLASS[v].c}"></span>`)}</div></fieldset>
-  <p class="hint" id="reallab" hidden>It wears its real label, from your shelf video.</p><fieldset id="drawnlab"><legend>Label</legend><div class="sw">${swatches('label', labels, lk.label, v => `<span style="--c:#${v.slice(0, 6)};color:#${v.slice(7)}">A</span>`)}</div></fieldset>
+  <p class="hint" id="reallab" hidden></p><fieldset id="drawnlab"><legend>Label</legend><div class="sw">${swatches('label', labels, lk.label, v => `<span style="--c:#${v.slice(0, 6)};color:#${v.slice(7)}">A</span>`)}</div></fieldset>
   <div class="h"><label class="t" for="price">Paid, $</label><input id="price" name="price" type="number" inputmode="decimal" step="any" min="0" value="${b.price ?? ''}"></div>
   <div class="h"><label class="t" for="bought">Bought on</label><input id="bought" name="bought" type="date" value="${b.bought}"></div>
   <div class="row-btns"><button class="go">${isNew ? 'Put it on the shelf' : 'Save changes'}</button>${isNew ? '<button class="alt" value="wish">Only wish for it</button>' : ''}<a class="plain" style="display:inline-flex;align-items:center" href="${isNew ? '#add' : '#b/' + b.id}">Cancel</a></div></form></div>`;
   const f = $('form'), prev = $('.preview');
   const gather = () => { const d = new FormData(f), g = n => d.get(n), size = num(g('size'), 20, 6000, 750), st = g('state'), maker = g('maker').trim(), dist = DISTILLERIES.find(x => x.name.toLowerCase() === maker.toLowerCase())?.name || (maker === b.maker ? b.dist : null);
     return clean({ ...b, maker, expr: g('expr').trim(), age: g('age'), abv: g('abv'), region: g('region'), dist, size, opened: st === 'asleep' ? 0 : b.opened || (isNew ? 1 : Date.now()), finished: st === 'angels' ? b.finished || Date.now() : 0, boxed: !!g('boxed'), smoke: g('smoke'), rich: g('rich'), color: g('color'), look: `${g('shape')} ${g('glass')} ${g('label')} ${lk.cap}`, price: g('price'), bought: g('bought') }); };
-  const show = () => { const n = gather(); if (prev.dataset.r !== n.region) { prev.dataset.r = n.region; prev.style.cssText = skyOf(n.region); prev.innerHTML = sceneSVG(n.region) + '<div></div>'; } const pic = bottleSVG(n), box = prev.lastChild; if (!box.firstChild || prev.pic !== pic) box.innerHTML = prev.pic = pic; const real = !!(n.boxed ? realBox(n) : realLabel(n)); $('#reallab').hidden = !real; $('#drawnlab').hidden = real; };
+  const show = () => { const n = gather(); if (prev.dataset.r !== n.region) { prev.dataset.r = n.region; prev.style.cssText = skyOf(n.region); prev.innerHTML = sceneSVG(n.region) + '<div></div>'; } const pic = bottleSVG(n), box = prev.lastChild; if (!box.firstChild || prev.pic !== pic) box.innerHTML = prev.pic = pic; const own = mine(n, n.boxed ? 'mybox' : 'mylab'), real = own || !!(n.boxed ? realBox(n) : realLabel(n)); $('#reallab').textContent = own ? 'It wears the label from your own photo.' : 'It wears its real label, from your shelf video.'; $('#reallab').hidden = !real; $('#drawnlab').hidden = real; };
   $('#maker').onchange = () => { const v = $('#maker').value.trim(), d = DISTILLERIES.find(x => x.name.toLowerCase() === v.toLowerCase()); if (d && isNew) { $('#region').value = d.region; $('#smoke').value = d.smoke; $('#rich').value = d.rich; } show(); };
   f.oninput = show; show();
   f.onsubmit = e => { e.preventDefault(); const n = gather(); $('#e1').hidden = !!n.maker; if (!n.maker) { $('#maker').setAttribute('aria-invalid', 'true'); $('#maker').focus(); return; }
@@ -485,12 +491,13 @@ const WEATHER = {
 };
 let wx = 'any', openOnly = true, tickT;
 VIEWS.play = a => playRoom(a); // games.js
+VIEWS.label = a => labelPage(a); // labels.js
 VIEWS.sync = () => syncPage(); // sync.js
 VIEWS.cheers = a => cheersPage(a); VIEWS.scotland = () => scotlandPage(); // effects.js
 VIEWS.bar = a => barTV(a); VIEWS.jukebox = () => jukebox(); // tv.js
 VIEWS.pick = () => {
   const has = shelf().filter(b => !saved(b)), kept = shelf().length - has.length;
-  view.innerHTML = `<div class="picker picks">${back('#play')}<div class="pagehead"><h1>What will it be?</h1><p class="sub">${has.length ? WEATHER[wx].d : 'Put a few bottles on the shelf first, then come back.'}</p>${has.length ? `<fieldset class="wx"><legend>How is it outside?</legend>${Object.entries(WEATHER).map(([k, w]) => `<label><input type="radio" name="wx" value="${k}"${k === wx ? ' checked' : ''}><span>${w.n}</span></label>`).join('')}</fieldset>` : ''}</div>${has.length ? `<div class="reel">${CHAR ? photo('highland') : ''}<div class="wxs"></div><div class="strip"></div></div><div class="pagehead"><button class="go" id="spin" style="width:100%">Pick my dram</button></div><div class="verdict" aria-live="polite"></div><div class="pagehead"><label class="chk"><input type="checkbox" id="oo"${openOnly ? ' checked' : ''}> Only bottles that are already awake</label></div>` : '<div class="pagehead"><a class="go" href="#add">Add a bottle</a></div>'}</div>`;
+  view.innerHTML = `<div class="picker picks">${back('#play')}<div class="pagehead"><h1>What will it be?</h1><p class="sub">${has.length ? WEATHER[wx].d : 'Put a few bottles on the shelf first, then come back.'}</p>${has.length ? howTo('pick') : ''}${has.length ? `<fieldset class="wx"><legend>How is it outside?</legend>${Object.entries(WEATHER).map(([k, w]) => `<label><input type="radio" name="wx" value="${k}"${k === wx ? ' checked' : ''}><span>${w.n}</span></label>`).join('')}</fieldset>` : ''}</div>${has.length ? `<div class="reel">${CHAR ? photo('highland') : ''}<div class="wxs"></div><div class="strip"></div></div><div class="pagehead"><button class="go" id="spin" style="width:100%">Pick my dram</button></div><div class="verdict" aria-live="polite"></div><div class="pagehead"><label class="chk"><input type="checkbox" id="oo"${openOnly ? ' checked' : ''}> Only bottles that are already awake</label></div>` : '<div class="pagehead"><a class="go" href="#add">Add a bottle</a></div>'}</div>`;
   if (!has.length) return; const reel = $('.reel'), strip = $('.strip'), v = $('.verdict');
   const pool = () => { const base = has.filter(b => !openOnly || b.opened), p = base.filter(WEATHER[wx].ok); return { base, p }; };
   const rnd = a => a[Math.floor(Math.random() * a.length)];
@@ -505,7 +512,7 @@ VIEWS.pick = () => {
     const tk = () => { if (!strip.isConnected || !busy) return; const i = Math.round(-new DOMMatrix(getComputedStyle(strip).transform).m41 / 120); if (i !== lastI) { lastI = i; play('tick'); } tickT = requestAnimationFrame(tk); }; tk();
     an.finished.then(() => { busy = false; if (!strip.isConnected) return; strip.children[25].classList.add('won'); play('clink'); navigator.vibrate?.(20); v.innerHTML = `<h2>${esc(nameOf(w))}</h2><p>${WEATHER[wx].why}</p><p style="margin-top:12px"><a class="alt" href="#b/${w.id}">${w.opened ? 'Pour it' : 'Go to the bottle'}</a></p>`; $('#spin').textContent = 'Pick again'; v.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }, () => { busy = false; });
   };
-  if (shaken) { shaken = false; $('#spin').click(); }
+  if (shaken) { shaken = false; S.taught.pick = 1; $('#spin').click(); }
 };
 
 /* the ledger */
@@ -620,6 +627,6 @@ document.addEventListener('visibilitychange', fresh); addEventListener('pageshow
 stock();
 setLook();
 navigator.storage?.persist?.().catch(() => {});
-go();
+go(); bringAll();
 sync(); tellNav();
 armBells(); document.addEventListener('visibilitychange', () => { if (!document.hidden) { setSky(); armBells(); } });

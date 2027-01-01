@@ -2,7 +2,7 @@
 'use strict';
 /* G is what this device knows about GitHub. It has its own storage name, so the token never gets into a backup, a link or the shared file.
    { repo, token, at (last time in step), sig (the shelf as it was then), sent [photos that are up], drop [photos to take down], woe (what went wrong last) }
-   In the repository, in the folder wee-dram: shelf.json (bottles, wishes, tasting nights, best scores, distillery tours) and photos/. The rest of that repository is other work of his: never read, list or write outside the folder. */
+   In the repository, in the folder wee-dram: shelf.json (bottles, wishes, tasting nights, best scores, distillery tours) and photos/ (his photos, and the labels he cut out of them). The rest of that repository is other work of his: never read, list or write outside the folder. */
 const GKEY = 'wee-dram-github', HOME = 'mlococo88/Temp_App_ouputs', DIR = 'wee-dram/', FILE = DIR + 'shelf.json', PHOTOS = DIR + 'photos/', FORMAT = 1;
 let G = readG();
 function readG() { try { const g = JSON.parse(localStorage.getItem(GKEY)); if (g?.token && g.repo) return { sent: [], drop: [], ...g }; } catch {} return {}; }
@@ -75,13 +75,13 @@ async function oneRound() {
       if (G.token !== g.token) return false; G.sig = mark; break;
     }
     G.at = Date.now(); keep(); // always: from here on the built-in list no longer fills an empty device
-    await sendPhotos(g); delete G.woe; keepG();
+    await sendPhotos(g); delete G.woe; keepG(); bringAll();
   } catch (e) { if (!e.kind) throw e; const k = WOES[e.kind] ? e.kind : 'busy', first = G.woe !== k; if (G.token !== g.token) return false; G.woe = k; keepG(); if (first && !passing(k) && here.v !== 'sync') toast('Syncing has stopped. The Ledger says why.'); }
   if (got.size) { if (G.woe) keep(); showNew(got); } else if (here.v === 'ledger' && $('#syncsay')) $('#syncsay').innerHTML = syncSay();
   return !G.woe;
 }
 function showNew(ids) { // what came in goes on the screen, but not while he is in the middle of something
-  if ($('form') || $('#dlg').open || ['play', 'pick', 'map', 'sync', 'scotland', 'cheers', 'bar', 'jukebox'].includes(here.v) || $('#undo') || document.activeElement?.matches('textarea,input:not([type=checkbox],[type=radio])')) { if (here.v === 'shelf' && $('.panels')) { arrive = false; panels(); } return; }
+  if ($('form') || $('#dlg').open || ['play', 'pick', 'map', 'sync', 'scotland', 'cheers', 'bar', 'jukebox', 'label'].includes(here.v) || $('#undo') || document.activeElement?.matches('textarea,input:not([type=checkbox],[type=radio])')) { if (here.v === 'shelf' && $('.panels')) { arrive = false; panels(); } return; }
   if (here.v === 'b' && !ids.has(here.a)) return; const y = scrollY; rig?.stop(); rig = null; arrive = false; draw(); scrollTo(0, y);
 }
 const tellNav = () => { const a = $('#nav [data-v=ledger]'), bad = !!G.woe && !passing(G.woe); a.classList.toggle('woe', bad); bad ? a.setAttribute('aria-label', 'Ledger, syncing has stopped') : a.removeAttribute('aria-label'); };
@@ -92,32 +92,40 @@ addEventListener('online', () => sync());
 const album = (() => {
   let db; const open = () => db ??= new Promise((ok, no) => { const r = indexedDB.open('wee-dram-photos', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => ok(r.result); r.onerror = () => { db = null; no(r.error); }; });
   const act = async (mode, f) => { const t = (await open()).transaction('p', mode), r = f(t.objectStore('p')); return new Promise((ok, no) => { t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error); }); };
-  return { get: k => act('readonly', s => s.get(k)), put: (k, v) => act('readwrite', s => s.put(v, k)), drop: k => act('readwrite', s => s.delete(k)) };
+  // kept as bare bytes: a private window of Safari takes a Blob without a word and then has nothing. Versions up to v=13 kept Blobs, and those are still read
+  return { get: async k => { const v = await act('readonly', s => s.get(k)); return v instanceof ArrayBuffer ? new Blob([v], { type: 'image/jpeg' }) : v; }, put: async (k, v) => { const d = await v.arrayBuffer(); return act('readwrite', s => s.put(d, k)); }, drop: k => act('readwrite', s => s.delete(k)) };
 })();
+async function onCanvas(file, most) { // most: how many dots the longer side may have
+  const im = await createImageBitmap(file, { imageOrientation: 'from-image' }), k = Math.min(1, most / Math.max(im.width, im.height)), c = document.createElement('canvas');
+  c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); im.close(); return c;
+}
 async function shrink(file) { // drawing it again also leaves out the place where it was taken
-  const im = await createImageBitmap(file, { imageOrientation: 'from-image' }), k = Math.min(1, 1400 / Math.max(im.width, im.height)), c = document.createElement('canvas');
-  c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); im.close();
-  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('no picture')), 'image/jpeg', .82));
+  const c = await onCanvas(file, 1400); return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('no picture')), 'image/jpeg', .82));
 }
-async function photoOf(b) { // from this device, else from GitHub
-  let p = await album.get(b.photo).catch(() => null); if (p || !G.token) return p;
-  p = await hub(`/contents/${PHOTOS}${b.photo}`, { raw: true }); p = new Blob([p], { type: 'image/jpeg' }); G.sent = [...new Set([...G.sent, b.photo])]; keepG(); album.put(b.photo, p).catch(() => {}); return p;
+// all pictures of a bottle: the photo, and what he cut out of photos for its label and its box (labels.js)
+const picturesOf = b => [b.photo, b.mylab?.p, b.mybox?.p].filter(Boolean);
+async function newPhoto(b, file) { const p = await shrink(file), n = `${b.id}-${Date.now().toString(36)}.jpg`, old = b.photo; await album.put(n, p); b.photo = n; dropFile(old); touch(b); asTaken = { of: n, file }; }
+async function fileOf(n) { // from this device, else from GitHub
+  let p = await album.get(n).catch(() => null); if (p || !G.token) return p;
+  p = await hub(`/contents/${PHOTOS}${n}`, { raw: true }); p = new Blob([p], { type: 'image/jpeg' }); G.sent = [...new Set([...G.sent, n])]; keepG(); album.put(n, p).catch(() => {}); return p;
 }
-function unphoto(b) { if (!b.photo) return; album.drop(b.photo).catch(() => {}); if (G.token) { G.drop.push(b.photo); G.sent = G.sent.filter(x => x !== b.photo); keepG(); } b.photo = ''; }
+function dropFile(n) { if (!n || S.bottles.some(b => !b.gone && picturesOf(b).includes(n))) return; album.drop(n).catch(() => {}); if (G.token) { G.drop.push(n); G.sent = G.sent.filter(x => x !== n); keepG(); } }
+function unphoto(b) { const n = b.photo; b.photo = ''; dropFile(n); }
 async function sendPhotos(g) { // one after the other: GitHub refuses two at a time
-  for (const b of S.bottles.filter(b => b.photo && !b.gone && !G.sent.includes(b.photo))) {
-    const p = await album.get(b.photo).catch(() => null); if (!p) continue;
-    try { await hub(`/contents/${PHOTOS}${b.photo}`, { method: 'PUT', body: { message: `Wee Dram photo: ${nameOf(b)}`, content: to64(new Uint8Array(await p.arrayBuffer())) } }, g); } catch (e) { if (e.kind !== 'clash') throw e.kind === 'gone' ? woe('rights') : e; } // clash: it is up already
-    G.sent.push(b.photo); keepG();
+  for (const [n, b] of S.bottles.filter(b => !b.gone).flatMap(b => picturesOf(b).map(n => [n, b])).filter(([n]) => !G.sent.includes(n))) {
+    const p = await album.get(n).catch(() => null); if (!p) continue;
+    try { await hub(`/contents/${PHOTOS}${n}`, { method: 'PUT', body: { message: `Wee Dram ${n === b.photo ? 'photo' : 'label'}: ${nameOf(b)}`, content: to64(new Uint8Array(await p.arrayBuffer())) } }, g); } catch (e) { if (e.kind !== 'clash') throw e.kind === 'gone' ? woe('rights') : e; } // clash: it is up already
+    G.sent.push(n); keepG();
   }
   for (const n of [...G.drop]) { try { const f = await hub(`/contents/${PHOTOS}${n}`, {}, g); await hub(`/contents/${PHOTOS}${n}`, { method: 'DELETE', body: { message: 'Wee Dram photo removed', sha: f.sha } }, g); } catch (e) { if (e.kind !== 'gone') throw e; } G.drop = G.drop.filter(x => x !== n); keepG(); }
 }
 function photoPart(b) { // on the bottle's page
-  const el = $('#snap'); if (!el) return; const pick = t => `<label class="alt file">${t}<input type="file" accept="image/*"></label>`;
-  el.innerHTML = b.photo ? `<div class="pic"><p>Fetching the photo.</p></div><div class="row-btns">${pick('Change it')}<button class="plain" id="nophoto">Remove it</button></div>` : `<div class="row-btns">${pick('Add a photo')}</div>`;
-  $('input', el).onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const p = await shrink(f), n = `${b.id}-${Date.now().toString(36)}.jpg`; await album.put(n, p); unphoto(b); b.photo = n; touch(b); photoPart(b); toast('Photo saved.'); } catch { toast('That picture could not be used. Try another one.'); } };
+  const el = $('#snap'); if (!el) return; const own = !!mine(b, b.boxed ? 'mybox' : 'mylab'), what = own ? 'Change the label' : 'Use my photo as the label', on = `#label/${b.id}`;
+  el.innerHTML = b.photo ? `<div class="pic"><p>Fetching the photo.</p></div><div class="row-btns"><a class="go" href="${on}">${what}</a>${pickFile('Change the photo')}<button class="plain" id="nophoto">Remove the photo</button></div>` : `<p>Take a picture of the bottle and mark where its label is. The bottle then wears it here, on the shelf and in the games.</p><div class="row-btns" style="margin-top:14px"><span class="aslab">${pickFile(what, 'go')}</span>${pickFile('Only add a photo')}</div>`;
+  if (!b.photo) takes($('.aslab', el), b, () => { location.hash = on; });
+  const rest = $('.row-btns', el); takes(b.photo ? rest : rest.lastChild, b, () => { photoPart(b); toast('Photo saved.'); });
   if (!b.photo) return; $('#nophoto', el).onclick = () => { unphoto(b); touch(b); photoPart(b); $('#snap input')?.focus({ preventScroll: true }); };
-  const name = b.photo; photoOf(b).then(p => { if (!el.isConnected || b.photo !== name) return; if (!p) throw 0; const u = URL.createObjectURL(p), i = new Image(); i.alt = `Your photo of ${nameOf(b)}`; i.onload = () => URL.revokeObjectURL(u); i.src = u; $('.pic', el).replaceChildren(i); }).catch(() => { if (el.isConnected && b.photo === name && $('.pic', el)) $('.pic', el).innerHTML = `<p>${G.token ? 'The photo has not arrived from the other device yet.' : 'This photo is on another device.'}</p>`; });
+  const name = b.photo; fileOf(name).then(p => { if (!el.isConnected || b.photo !== name) return; if (!p) throw 0; const u = URL.createObjectURL(p), i = new Image(); i.alt = `Your photo of ${nameOf(b)}`; i.onload = () => URL.revokeObjectURL(u); i.src = u; $('.pic', el).replaceChildren(i); }).catch(() => { if (el.isConnected && b.photo === name && $('.pic', el)) $('.pic', el).innerHTML = `<p>${G.token ? 'The photo has not arrived from the other device yet.' : 'This photo is on another device.'}</p>`; });
 }
 
 /* ---------- the page where a device is connected ---------- */

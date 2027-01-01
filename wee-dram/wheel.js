@@ -34,12 +34,12 @@ function roulette() {
   const awake = shelf().filter(b => b.opened).length, mine = o => new Set(o.filter(Boolean)).size;
   if (!ru || ru.on.some(id => id && !get(id)) || !ru.open && !ru.spin && mine(ru.on) < shelf().length) setWheel(ru?.mode || 'dram'); // a bottle came or went meanwhile
   const N = ru.on.length, cows = ru.on.filter(x => !x).length;
-  view.innerHTML = `<div class="picker game wheelroom">${top_('Bottle roulette')}
+  view.innerHTML = `<div class="picker game wheelroom">${top_('Bottle roulette', '', 'roulette')}
     <div class="asking modes"><fieldset class="wx tabs two"><legend class="hid">What are you playing for?</legend>${[['dram', 'For a dram'], ['corks', 'For corks']].map(([k, n]) => `<label><input type="radio" name="md" value="${k}"${ru.mode === k ? ' checked' : ''}><span>${n}</span></label>`).join('')}</fieldset></div>
     <div class="whl">${backSVG()}${Array.from({ length: PIECES }, () => '<div class="pl8"></div>').join('')}${blurSVG()}<svg class="flap" viewBox="-20 -14 40 64" aria-hidden="true"><path d="M-9-2L0 46 9-2z" fill="#f6bd27" stroke="#5d3d1a" stroke-width="2" stroke-linejoin="round"/><circle r="11" fill="#c93a2b" stroke="#5d3d1a" stroke-width="2"/><circle r="4" fill="#ffe0a0"/></svg><div class="prize" hidden></div><div class="bar8"></div></div>
     <div class="asking side2"><button class="go" id="spin">Spin</button><div class="say8" aria-live="polite"></div><div class="felt"></div></div></div>`;
   const whl = $('.whl'), flap = $('.flap'), prize = $('.prize'), hub = $('#spin'), blur = $('.blur8'), pls = $$('.pl8'), faces = []; let busy = false, s = 1;
-  const face = i => faces[i] ??= pieceSVG(ru.on[i] && get(ru.on[i]), i % 2);
+  const face = i => { if (faces[i]) return faces[i]; const h = pieceSVG(ru.on[i] && get(ru.on[i]), i % 2); if (!h.includes('data-own')) faces[i] = h; return h; }; // a label that is still on its way: ask again next time
   const put = at => { // which piece shows which bottle, and how far round it is
     ru.at = at; const mid = Math.round(at), k = PIECES >> 1; for (let i = mid - k; i <= mid + k; i++) { const el = pls[mod(i, PIECES)], p = mod(i, N); if (el.p !== p) { el.p = p; el.innerHTML = face(p); } el.style.transform = `rotate(${((i - at) * LEAN).toFixed(2)}deg)`; }
   };

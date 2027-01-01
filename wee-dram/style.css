@@ -86,8 +86,8 @@ main{overflow-x:clip;padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom
 
 /* evening and night, by the clock */
 .stars{opacity:0}body:not([data-time]) .beam,[data-time=day] .beam{display:none}
-[data-time=dusk] .panel,[data-time=dusk] .stagebox{--sky:#d96f4e!important;--low:#f6b56a!important}
-[data-time=night] .panel,[data-time=night] .stagebox{--sky:#15233f!important;--low:#263a5c!important}
+[data-time=dusk] .panel,[data-time=dusk] .stagebox,[data-time=dusk] .preview{--sky:#d96f4e!important;--low:#f6b56a!important}
+[data-time=night] .panel,[data-time=night] .stagebox,[data-time=night] .preview{--sky:#15233f!important;--low:#263a5c!important}
 [data-time=night] .stars{opacity:.9}
 [data-time=night] .panel header,[data-time=night] .stagebox .lead{color:#f4f7f7}
 [data-time=night] .scene .lit,[data-time=dusk] .scene .lit{fill:#ffe9a6}
@@ -400,7 +400,7 @@ dialog h2{font-size:30px;margin-bottom:10px}dialog p{margin-bottom:14px}dialog .
 [data-look=char] .rank i{background:#80684f}[data-look=char] .rank li:first-child i{background:var(--gorse)}[data-look=char] .picker .log{--line:#4a3a2c}
 
 /* effects.js: the dawn, northern lights, sheets of snow and fireworks, the piper, stars of finished bottles, cheers, drinking with Scotland */
-[data-time=dusk][data-dawn] .panel,[data-time=dusk][data-dawn] .stagebox{--sky:#8fa9cf!important;--low:#f7c3a6!important}
+[data-time=dusk][data-dawn] .panel,[data-time=dusk][data-dawn] .stagebox,[data-time=dusk][data-dawn] .preview{--sky:#8fa9cf!important;--low:#f7c3a6!important}
 .aurora{position:absolute;top:0;left:0;width:100%;height:250px;pointer-events:none}[data-look=char] .aurora{height:210px;opacity:.7}
 .stagebox .aurora{height:56%}[data-look=char] .stagebox .aurora{height:42%}
 .fx{position:fixed;inset:0;z-index:60;width:100%;height:100%;pointer-events:none}.stagebox .fx{position:absolute;z-index:4}
@@ -472,3 +472,30 @@ body:has(.bartv){overflow:hidden}body:has(.bartv) #nav{display:none}
 @media (min-width:700px) and (min-height:561px){.juke{right:18px;bottom:calc(var(--nav) + 18px + env(safe-area-inset-bottom,0px));grid-template:200px auto/1fr;width:356px;height:auto;overflow:hidden;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.45)}.jf iframe{width:356px}.jt{flex-direction:row;align-items:center;padding:12px 14px}[data-juke] main{padding-bottom:calc(var(--nav) + 310px + env(safe-area-inset-bottom,0px))}[data-juke] #toast{bottom:calc(var(--nav) + 310px + env(safe-area-inset-bottom,0px))}}
 @media (orientation:landscape) and (max-height:560px){.juke{top:0;grid-template:minmax(0,1fr) 200px/200px;width:auto;height:auto;border-top:0;border-left:6px solid var(--c)}.jt{order:-1;padding:10px 12px}.jt span{display:none}[data-juke] main{padding:0 206px calc(var(--nav) + env(safe-area-inset-bottom,0px)) 0}[data-juke] #toast{bottom:calc(var(--nav) + 20px)}}
 @media (min-width:1000px) and (max-height:560px){.juke{top:60px}}
+
+/* his own label, cut out of his photo (#label). The photo lies on the bench; the bottle above it wears the cut while he drags */
+.cutting .f{margin-top:18px}.cutting .preview{margin:0 -20px}.closer .scene{height:216px}.closer>div:last-child{position:absolute;inset:auto 0 0;display:grid;justify-items:center}.closer .btl{width:116px;height:302px;margin:0 0 2px;overflow:visible}@media (max-width:799px){.whole .btl{width:76px;height:198px}}
+.cutting .wx span{background:var(--chip);color:var(--ink)}.cutting .wx input:checked+span{background:var(--loch);color:#fff}
+.cutter{position:relative;justify-self:center;width:min(100%,calc(var(--a)*max(300px,100svh - 216px - var(--nav) - 70px)));margin:6px 0;border-radius:6px;user-select:none;-webkit-user-select:none}
+.cutter>canvas:first-child{display:block;width:100%;height:auto;border-radius:6px}.cutter>svg{position:absolute;inset:0;width:100%;height:100%;border-radius:6px}
+.shade8{fill:#0b1519;fill-opacity:.55;fill-rule:evenodd}.rim{fill:none;stroke:var(--gorse);stroke-width:2.5px;vector-effect:non-scaling-stroke}
+.grip{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;padding:0;border:0;background:none;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.grip::before{content:"";position:absolute;inset:14px;border:3px solid #fff;border-radius:50%;background:var(--gorse);box-shadow:0 0 0 2px #0b1519}
+.grip.mid{width:44px;height:44px;margin:-22px 0 0 -22px}.grip.mid::before{inset:14px;background:#fff;border-width:2px}.grip.held{cursor:grabbing}.grip.held::before{background:none}.cutter .grip:focus-visible{outline:0;box-shadow:none}.grip:focus-visible::before{outline:3px solid #fff;outline-offset:3px}
+.loupe{position:absolute;z-index:2;width:132px;height:132px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #0b1519;pointer-events:none}.loupe[hidden]{display:none}.loupe.l{left:8px}.loupe.r{right:8px}.loupe.t{top:8px}.loupe.b{bottom:8px}
+.on8[hidden],.old8[hidden]{display:none}.cutting .row-btns{margin-top:0}.old8{justify-self:start}
+@media (min-width:800px){.cutting .f{grid-template-columns:minmax(0,1fr) minmax(0,150px) minmax(0,150px);align-items:start;column-gap:24px}.cutting .f>*{grid-column:2/-1}.cutting .f>.cutter{grid-area:1/1/span 8;width:min(100%,calc(var(--a)*max(300px,100svh - var(--nav) - 250px)))}.cutting .preview{position:relative;height:330px;margin:0;border-radius:14px}.closer .scene{height:330px}.closer .btl{width:126px;height:328px}.cutting .f>.on8:first-of-type{grid-column:2}.cutting .f>.h{grid-column:auto}}
+
+/* how to play */
+.how{display:inline-flex;align-items:center;gap:9px;min-height:44px;margin-top:10px;padding:0 18px 0 7px;border:0;border-radius:22px;background:#264652;color:#fff;font-size:16px;font-weight:600}.how i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--gorse);color:var(--dark);font:400 19px/1 var(--disp)}
+[data-look=char] .how{background:#33291f}
+/* on phones and tablets it stands in the row of the back button, so that the game itself stays where it was */
+@media (max-width:999px){.game .pagehead .how{position:absolute;z-index:3;right:max(12px,env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top,0px));min-height:46px;margin:0}}
+.rules h3,.rules8 h3{margin:18px 0 0;font:400 21px/1.15 var(--disp)}.rules h3+p,.rules8 h3+p{margin-top:6px}.rules .todo,.rules8 .todo{margin:8px 0 14px}.rules ul.todo{margin-bottom:0}.rules .row-btns{position:sticky;bottom:-24px;margin:0 -24px -24px;padding:14px 24px 18px;background:linear-gradient(transparent,var(--card) 14px)}.rules .go{width:100%}.rules h2:focus{outline:0}
+.rules8 summary{display:flex;align-items:center;min-height:44px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:4px}.scot .rules8{margin-top:12px}.jukeroom .rules8{margin:0 0 18px}.jukeroom .rules8 h3{color:#fff}
+dialog:modal{overscroll-behavior:contain}dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
+/* while the jukebox plays, a question or a page of rules leaves its picture uncovered */
+html[data-juke] dialog::backdrop{background:none}[data-juke] dialog{box-shadow:0 10px 40px rgba(0,0,0,.6);max-height:calc(100svh - var(--nav) - 240px);margin-top:16px}
+@media (orientation:landscape) and (max-height:560px){[data-juke] dialog{max-height:calc(100svh - 24px);margin:12px auto 12px 12px;width:min(520px,100vw - 240px)}}
+@media (min-width:700px) and (min-height:561px){[data-juke] dialog{max-height:calc(100svh - var(--nav) - 340px)}}
+@media (max-width:359px){.jt b{font-size:18px}}
+@media (orientation:landscape) and (max-height:560px){.game .pagehead .how{top:6px;min-height:44px}[data-juke] .game .pagehead .how{position:static;margin-top:8px}}

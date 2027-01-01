@@ -13,7 +13,7 @@ const best = g => S.best[g] ? BEST[g](S.best[g]) : '';
 const bagSVG = () => { const [a, b, c, d] = CHAR ? ['#9a744a', '#7b5833', '#b48d60', '#3a2715'] : ['#cf9f63', '#ab7c43', '#e2bb85', '#5d3d1a']; return `<svg class="btl" viewBox="0 0 100 260" aria-hidden="true"><path d="M43 8h14v40H43z" fill="${d}"/><path d="M43 8h5v40h-5z" fill="#fff" opacity=".25"/><path d="M38 66L30 34l9 8 6-13 6 12 8-11 4 13 8-7-9 30z" fill="${b}"/><path d="M38 66L34 42l7 8 7-14 5 14 9-9-2 25z" fill="${c}"/><path d="M37 66h26c6 18 25 26 27 48l3 136-6-3-8 7-9-5-9 5-10-5-10 5-9-5-9 4-8-6-9 7 4-140c2-22 21-30 27-48z" fill="${a}"/><path d="M37 66c-4 16-24 27-27 48l-4 140 9-7 5 4 6-122c1-24 11-44 11-63zM74 96l-9 60 12 40-9 53 9 5 10-7 6 3-3-136c0-6-3-10-6-14z" fill="${b}" opacity=".6"/><path d="M40 84l6 44-9 40 8 48M58 82l-4 30" fill="none" stroke="${c}" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 62h28v7H36z" fill="${CHAR ? '#8f2f22' : '#c93a2b'}"/><path d="M61 65c12 2 13 12 9 20M61 66c7 5 6 14 1 19" fill="none" stroke="${CHAR ? '#8f2f22' : '#c93a2b'}" stroke-width="3" stroke-linecap="round"/>${CHAR ? '<path d="M37 66h26c6 18 25 26 27 48l3 136-6-3-8 7-9-5-9 5-10-5-10 5-9-5-9 4-8-6-9 7 4-140c2-22 21-30 27-48z" fill="url(#k-body)" opacity=".6"/>' : ''}<path d="M24 142l51-4 3 58-52 4z" fill="#fbf6e9"/><text x="51" y="188" font-size="52" text-anchor="middle" class="lt" fill="#2a1a0c" transform="rotate(-4 51 168)">?</text></svg>`; };
 const cowSVG = () => `<svg class="cow" viewBox="-3 -1 70 62" aria-hidden="true">${COO}</svg>`;
 const onLedge = html => `<div class="table">${CHAR ? photo('highland') : ''}${html}</div>`;
-const top_ = (h, sub = '') => `${back('#play')}<div class="pagehead"><h1>${h}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>`;
+const top_ = (h, sub = '', k) => `${back('#play')}<div class="pagehead"><h1>${h}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}${k ? howTo(k) : ''}</div>`; // k: whose rules
 const inBag = (html = bagSVG(), x = -42) => `<div class="bag" style="left:calc(50% + ${x}px)">${html}</div>`; // in the middle of the ledge, or x px from it
 const mini = b => bottleSVG({ ...b, boxed: false });
 const shake = (el, yes) => { if (el && !calm.matches) el.animate(yes ? [{ transform: 'none' }, { transform: 'translateY(9px) rotate(1deg)' }, { transform: 'none' }, { transform: 'translateY(7px)' }, { transform: 'none' }] : [{ transform: 'none' }, { transform: 'rotate(-7deg)' }, { transform: 'rotate(6deg)' }, { transform: 'rotate(-4deg)' }, { transform: 'none' }], { duration: 460, easing: 'ease-in-out' }); };
@@ -54,7 +54,7 @@ function mystery(kind) {
   const G = round[kind]; if (!G || !G.pool.every(b => get(b.id)) || !get(G.secret.id)) deal(kind); const g = round[kind];
   if (g.step !== 'play') return blindSetup(g);
   const Q = questions(), used = () => g.log.length, again = () => { deal(kind); mystery(kind); scrollTo(0, 0); $('h1', view).focus({ preventScroll: true }); };
-  view.innerHTML = `<div class="picker game guess">${top_(kind === 'blind' ? 'Blind tasting' : 'Mystery bottle')}
+  view.innerHTML = `<div class="picker game guess">${top_(kind === 'blind' ? 'Blind tasting' : 'Mystery bottle', '', kind)}
     ${onLedge(`<div class="bag">${bagSVG()}</div><div class="paper"></div>`)}
     <div class="heard"><p role="status"></p><i class="pips" aria-hidden="true"></i></div>
     <section class="asking"></section><section class="left"></section></div>`;
@@ -92,7 +92,7 @@ function blindSetup(g) {
   const [h, sub, stage, buttons] = { hand: ['Blind tasting', 'A real one. You need a glass and somebody else to do the pouring.', inBag(), '<p>Hand them the phone and look the other way. They will be told which bottle to pour.</p><button class="go" id="a">I am the one pouring</button><p><a href="#play/mystery">Nobody about? Play it without the glass</a></p>'],
     peek: ['Pour this one', 'Keep it out of sight, and put the bottle back where it was.', inBag(mini(b)), `<h2>${esc(nameOf(b))}</h2><p>${REGIONS[b.region].name}${b.age ? `, ${b.age} years` : ''}${b.abv ? `, ${b.abv}%` : ''}. A small one will do.</p><button class="go" id="a">Poured. Hide it again</button><button class="alt" id="b">Cannot find it, pick another</button>`],
     back: ['Hand it back', 'The name is hidden now. Pass over the glass and the phone together.', inBag(), '<button class="go" id="a">I have the glass</button>'] }[g.step];
-  view.innerHTML = `<div class="picker game">${top_(h, sub)}${onLedge(stage)}<div class="steps">${buttons}</div></div>`;
+  view.innerHTML = `<div class="picker game">${top_(h, sub, g.step === 'hand' && 'blind')}${onLedge(stage)}<div class="steps">${buttons}</div></div>`;
   $('#a').onclick = () => to({ hand: 'peek', peek: 'back', back: 'play' }[g.step]); if ($('#b')) $('#b').onclick = () => { g.secret = pickOne(g.pool.filter(x => x !== b)); to('peek'); };
 }
 
@@ -109,7 +109,7 @@ function mindReader() {
   const show = moved => {
     const say = { think: 'Think of a bottle on your shelf. Do not say which. I will ask up to ten questions.', ask: m.now?.q, guess: m.is ? `Is it ${esc(nameOf(m.is))}?` : '', won: 'I knew it. Moo.', lost: 'You have beaten me. I shall go and eat some grass.' }[m.step];
     const btn = { think: '<button class="go" data-do="go">I have one in mind</button>', ask: '<button class="go" data-a="1">Yes</button><button class="go" data-a="0">No</button><button class="alt" data-a="">Not sure</button>', guess: '<button class="go" data-v="1">Yes, that is it</button><button class="alt" data-v="">No</button>' }[m.step] || '<button class="go" data-do="new">Play again</button>';
-    if (!moved) view.innerHTML = `<div class="picker game">${top_('Mind reader')}${onLedge(`<div class="cud">${cowSVG()}</div><div class="bubble" role="status"></div>`)}<div class="steps"></div></div>`;
+    if (!moved) view.innerHTML = `<div class="picker game">${top_('Mind reader', '', 'mind')}${onLedge(`<div class="cud">${cowSVG()}</div><div class="bubble" role="status"></div>`)}<div class="steps"></div></div>`;
     $('.bubble').innerHTML = `<p>${say}</p>`; $('.cud .btl')?.remove(); if ((m.step === 'guess' || m.step === 'won') && m.is) $('.cud').insertAdjacentHTML('beforeend', mini(m.is));
     $('.steps').innerHTML = `<div class="answers">${btn}</div><p>${m.step === 'ask' ? `Question ${m.n + 1} of ten.` : m.step === 'guess' ? `A guess, after ${plural(m.n, 'question')}.` : m.step === 'lost' ? `That is ${times(S.best.mind)} you have stumped the cow.` : m.step === 'won' ? `It took ${plural(m.n, 'question')}.` : ''}</p>`;
     if (moved) { shake($('.cow'), m.step !== 'lost'); if (m.step !== 'won' && m.step !== 'lost') play('tick'); $('.answers button').focus({ preventScroll: true }); }
@@ -127,7 +127,7 @@ function dearer() {
   const start = () => { run = { a: pickOne(lot), n: 0, seen: [], over: false }; run.seen.push(nameOf(run.a)); next(); }; if (!run || run.busy) start();
   const side = (b, hide) => `<div class="side">${mini(b)}<div class="cost${hide ? ' hide' : ''}">${hide ? '?' : about(b)}</div><h2>${esc(nameOf(b))}</h2></div>`;
   const show = () => {
-    view.innerHTML = `<div class="picker game">${top_('Dearer or cheaper')}<div class="duel">${side(run.a)}${side(run.b, !run.over)}</div><div class="steps"><p class="verd" role="status">${run.over ? '' : `Is the one on the right dearer or cheaper?`}</p><div class="answers"></div><p class="tallied">${run.n ? `${run.n} right in a row.` : 'Goes by the prices in your ledger.'}${best('price') ? ` ${best('price')}.` : ''}</p></div></div>`;
+    view.innerHTML = `<div class="picker game">${top_('Dearer or cheaper', '', 'price')}<div class="duel">${side(run.a)}${side(run.b, !run.over)}</div><div class="steps"><p class="verd" role="status">${run.over ? '' : `Is the one on the right dearer or cheaper?`}</p><div class="answers"></div><p class="tallied">${run.n ? `${run.n} right in a row.` : 'Goes by the prices in your ledger.'}${best('price') ? ` ${best('price')}.` : ''}</p></div></div>`;
     const v = $('.verd'), a = $('.answers');
     if (run.over) { v.innerHTML = `<b>No.</b> It is ${about(run.b)}. ${run.n ? `You had ${run.n} in a row${run.better ? ', your best yet' : ''}.` : ''}`; a.innerHTML = '<button class="go" id="again">Play again</button>'; $('#again').onclick = () => { start(); show(); $('.answers button').focus({ preventScroll: true }); }; return; }
     a.innerHTML = '<button class="go" data-up="1">Dearer</button><button class="go" data-up="">Cheaper</button>';
@@ -144,7 +144,7 @@ let table = null;
 function pairs() {
   const lot = [...new Map(shuffle(oneOfEach(shelf())).map(b => [b.maker, b])).values()]; if (lot.length < 8) return tooFew('Pairs', 'This needs bottles from eight different makers.');
   if (!table) table = { cards: shuffle(lot.slice(0, 8).flatMap(b => [b, b])).map(b => ({ b, up: false, done: false })), turns: 0 }; const t = table, cl = tartan(counts());
-  view.innerHTML = `<div class="picker game">${top_('Pairs', 'Eight of your bottles, two of each.')}<div class="cards" style="--wool:url(${cl.url});--woolsize:${Math.round(cl.size / (CHAR ? 4 : 2.6))}px">${t.cards.map((c, i) => `<button class="card" data-i="${i}"><span class="in"><span class="bk"></span><span class="fc">${mini(c.b)}</span></span></button>`).join('')}</div><div class="steps"><p class="verd" role="status"></p></div></div>`;
+  view.innerHTML = `<div class="picker game">${top_('Pairs', '', 'pairs')}<div class="cards" style="--wool:url(${cl.url});--woolsize:${Math.round(cl.size / (CHAR ? 4 : 2.6))}px">${t.cards.map((c, i) => `<button class="card" data-i="${i}"><span class="in"><span class="bk"></span><span class="fc">${mini(c.b)}</span></span></button>`).join('')}</div><div class="steps"><p class="verd" role="status"></p></div></div>`;
   const els = $$('.card'), v = $('.verd'), face = i => { const c = t.cards[i], e = els[i]; e.classList.toggle('up', c.up || c.done); e.classList.toggle('done', c.done); e.setAttribute('aria-label', `Card ${i + 1}, ${c.up || c.done ? nameOf(c.b) : 'face down'}`); };
   const status = s => { v.innerHTML = s || (t.turns ? `${plural(t.turns, 'turn')} so far.` : best('pairs') || 'Turn over two at a time.'); };
   const finish = () => { v.innerHTML = `<b>All found in ${plural(t.turns, 'turn')}.</b>${t.better ? ' That is your best yet.' : ''} <button class="go" id="again">Play again</button>`; $('#again').onclick = () => { table = null; pairs(); scrollTo(0, 0); }; };
@@ -176,8 +176,8 @@ function school() {
   exam ??= { list: paperOfTen(), i: 0, right: 0, pick: -1 }; const e = exam;
   const show = moved => {
     const q = e.list[e.i], answered = e.pick >= 0, ok = answered && q.o[e.pick][1];
-    if (!q) { view.innerHTML = `<div class="picker game">${top_('Whisky school')}${onLedge(`<div class="cud">${cowSVG()}</div><div class="bubble"><p>${e.right === 10 ? 'Full marks. You may teach the class.' : e.right > 7 ? 'Very good. Go to the front of the class.' : e.right > 4 ? 'Not bad. More field work needed.' : 'See me after class. Bring a bottle.'}</p></div>`)}<div class="steps"><h2>${e.right} of 10</h2>${e.better ? '<p>That is your best yet.</p>' : ''}<button class="go" id="again">Ten more</button></div></div>`; $('#again').onclick = () => { exam = null; school(); scrollTo(0, 0); }; if (moved) { $('h1', view).tabIndex = -1; $('h1', view).focus({ preventScroll: true }); } return; }
-    view.innerHTML = `<div class="picker game">${top_('Whisky school')}<div class="steps test"><p>Question ${e.i + 1} of 10${e.i ? `, ${e.right} right so far` : ''}</p><h2 tabindex="-1">${esc(q.q)}</h2><div class="qs">${q.o.map(([t, r], i) => `<button data-o="${i}"${answered ? ` disabled class="${r ? 'yes' : i === e.pick ? 'no' : ''}"` : ''}>${esc(t)}${answered && (r || i === e.pick) ? `<b>${r ? 'Right' : 'No'}</b>` : ''}</button>`).join('')}</div><div class="why" role="status">${answered ? `<p><b>${ok ? 'Yes.' : 'No.'}</b> ${esc(q.why)}</p><button class="go" id="next">${e.i === 9 ? 'See the marks' : 'Next question'}</button>` : ''}</div></div></div>`;
+    if (!q) { view.innerHTML = `<div class="picker game">${top_('Whisky school', '', 'school')}${onLedge(`<div class="cud">${cowSVG()}</div><div class="bubble"><p>${e.right === 10 ? 'Full marks. You may teach the class.' : e.right > 7 ? 'Very good. Go to the front of the class.' : e.right > 4 ? 'Not bad. More field work needed.' : 'See me after class. Bring a bottle.'}</p></div>`)}<div class="steps"><h2>${e.right} of 10</h2>${e.better ? '<p>That is your best yet.</p>' : ''}<button class="go" id="again">Ten more</button></div></div>`; $('#again').onclick = () => { exam = null; school(); scrollTo(0, 0); }; if (moved) { $('h1', view).tabIndex = -1; $('h1', view).focus({ preventScroll: true }); } return; }
+    view.innerHTML = `<div class="picker game">${top_('Whisky school', '', 'school')}<div class="steps test"><p>Question ${e.i + 1} of 10${e.i ? `, ${e.right} right so far` : ''}</p><h2 tabindex="-1">${esc(q.q)}</h2><div class="qs">${q.o.map(([t, r], i) => `<button data-o="${i}"${answered ? ` disabled class="${r ? 'yes' : i === e.pick ? 'no' : ''}"` : ''}>${esc(t)}${answered && (r || i === e.pick) ? `<b>${r ? 'Right' : 'No'}</b>` : ''}</button>`).join('')}</div><div class="why" role="status">${answered ? `<p><b>${ok ? 'Yes.' : 'No.'}</b> ${esc(q.why)}</p><button class="go" id="next">${e.i === 9 ? 'See the marks' : 'Next question'}</button>` : ''}</div></div></div>`;
     $$('[data-o]').forEach(x => x.onclick = () => { e.pick = +x.dataset.o; const r = q.o[e.pick][1]; if (r) e.right++; play(r ? 'clink' : 'coo'); show(); $('#next').focus({ preventScroll: true }); $('#next').scrollIntoView({ block: 'nearest' }); });
     if (answered) $('#next').onclick = () => { e.i++; e.pick = -1; if (e.i === 10) { e.better = e.right > 0 && keepBest('school', e.right); if (e.right > 7) cheer(); } show(true); scrollTo(0, 0); }; else if (moved) $('.test h2').focus({ preventScroll: true });
   };
@@ -199,7 +199,7 @@ let nightAt = 0; // which glass is being scored
 function night(id) {
   const n = id && nights().find(x => x.id === id); if (!n) return setTable(); if (n.step === 'over') return verdictOf(n); if (n.step === 'pour') return pourSheet(n);
   const g = nightAt = Math.min(nightAt, n.lot.length - 1), x = n.lot[g], called = n.blind ? glassOf(g) : esc(x.name);
-  view.innerHTML = `<div class="picker game">${top_('Tasting night')}${onLedge(inBag(n.blind ? bagSVG() : pictured(x)))}
+  view.innerHTML = `<div class="picker game">${top_('Tasting night', '', 'night')}${onLedge(inBag(n.blind ? bagSVG() : pictured(x)))}
     <form class="asking"><fieldset class="wx tabs"><legend>Which glass?</legend>${n.lot.map((y, i) => `<label><input type="radio" name="g" value="${i}"${i === g ? ' checked' : ''}><span>${n.blind ? glassOf(i) : esc(get(y.id)?.maker || y.name)}</span></label>`).join('')}</fieldset>
     <h2 id="gl8">${called}</h2><p>Out of ten. Move the slider to give a score.</p><ul class="marks">${n.who.map((w, j) => { const v = n.marks[`${g}-${j}`]; return `<li><label for="k${j}">${esc(w)}</label><output for="k${j}">${v == null ? 'Not yet' : mark(v)}</output><input type="range" id="k${j}" min="0" max="10" step="0.5" value="${v ?? 5}" data-j="${j}"${v == null ? ' class="unset"' : ''}></li>`; }).join('')}</ul>
     <div class="row-btns">${g < n.lot.length - 1 ? '<button class="go" id="nextg">Next glass</button>' : ''}<button type="button" class="${g < n.lot.length - 1 ? 'alt' : 'go'}" id="tell">Who won?</button><button type="button" class="plain" id="mus">${jukeOn() ? 'Stop the music' : 'Music for this table'}</button></div><p class="hint" id="lft">${toScore(n)}</p></form></div>`;
@@ -213,7 +213,7 @@ function night(id) {
 function setTable() {
   const lot = shelf().filter(b => b.opened).sort(byName), past = nights(), going = past.find(n => n.step !== 'over'), done = past.filter(n => n.step === 'over'), pals = company().map(([n]) => n);
   if (lot.length < 2 && !past.length) return tooFew('Tasting night', 'This needs two bottles that are awake.');
-  view.innerHTML = `<div class="picker game">${top_('Tasting night', 'Two to six bottles, up to eight people, one winner.')}
+  view.innerHTML = `<div class="picker game">${top_('Tasting night', 'Two to six bottles, up to eight people, one winner.', 'night')}
     ${going ? `<div class="asking"><p>There is one under way, with ${esc(going.who.join(', '))}.</p><div class="row-btns"><a class="go" href="#play/night/${going.id}">Carry on</a></div></div>` : ''}
     ${lot.length < 2 ? '' : `<form class="asking" novalidate><label class="t" for="who">Who is at the table?</label><input id="who" autocomplete="off" maxlength="200" placeholder="Ann, Dave, Mario" aria-describedby="ne"><fieldset class="pick6"><legend>Which bottles? <span id="cnt">None yet</span></legend><div class="lot">${lot.map(b => `<label><input type="checkbox" value="${b.id}">${mini(b)}<span>${esc(nameOf(b))}</span></label>`).join('')}</div></fieldset><label class="chk"><input type="checkbox" id="bl"> Hide the names until the end</label><p class="err" id="ne" role="alert"></p><div class="row-btns"><button class="go">Set the table</button></div></form>`}
     ${done.length ? `<div class="left"><h2>Earlier nights</h2><ul class="log">${done.map(n => `<li><span><a href="#play/night/${n.id}">${day(n.at)}</a>, with ${esc(n.who.join(', '))}</span><span>${esc(winners(n).map(x => x.name).join(' and '))}</span></li>`).join('')}</ul></div>` : ''}</div>`;
@@ -235,6 +235,100 @@ function verdictOf(n) {
   $('#nrm').onclick = () => ask('<h2>Remove this night?</h2><p>The scores go. The drams stay in the history of each bottle.</p><div class="row-btns"><button class="go" id="yes">Remove it</button><button class="alt" data-x>Keep it</button></div>', d => $('#yes', d).onclick = () => { d.close(); n.gone = true; touchNight(n); location.hash = '#play/night'; });
 }
 
+/* ---------- how to play ----------
+   Each game opens its rules by itself the first time (S.taught), and has a button for them ever after. If a game changes, change its rules here too.
+   goal; parts: [title or '', steps in order]; score; tips */
+const RULES = {
+  mystery: { goal: 'One of your bottles is hidden in the bag. Find out which before your ten questions run out.', parts: [['', [
+      'Read the note beside the bag. It tells you the color and the smoke of the hidden bottle. A second line comes after three questions, and a third after six.',
+      'Pick a subject, such as Where or Smoke, then tap a question. The app answers yes or no, and the bottles that do not fit fall away below.',
+      'When you think you know, tap that bottle and lift the bag.',
+      'After ten questions you have one guess left.']]],
+    score: 'The fewer questions, the better. A wrong guess counts as a question, and so does a right guess made while other bottles are still in the running. Your best is kept.',
+    tips: ['Start with questions that cut the number of bottles in half, such as “Is it Scotch?”', 'Every bottle on the shelf can be in the bag, asleep or awake. Three of the same count as one.'] },
+  blind: { goal: 'The mystery bottle with real whisky. Somebody pours you one of your open bottles in secret, and you work out which it is.', parts: [['You need a glass and one other person', [
+      'Hand them the phone and look the other way. The app tells them which bottle to pour.',
+      'They pour a small one, put the bottle back, tap “Poured”, and give you the glass and the phone together.',
+      'Look at it, smell it and taste it. Then ask the app up to ten yes or no questions. Each answer takes away the bottles that do not fit.',
+      'Tap the bottle you think it is. After ten questions you have one guess left.']]],
+    score: 'The fewer questions, the better. A wrong guess counts as a question. Your best is kept, separately from the Mystery bottle.',
+    tips: ['Only bottles that are awake take part, so the pourer never has to open a new one.', 'Stuck? After five questions the app gives you a written clue as well.'] },
+  mind: { goal: 'This time you hide the bottle, in your head, and a Highland cow has to find it.', parts: [['', [
+      'Think of any bottle on your shelf. Do not say which. Then tap “I have one in mind”.',
+      'The cow asks up to ten questions. Answer Yes, No or Not sure.',
+      'As soon as it feels sure enough, it makes a guess. Tell it whether that is right. A wrong guess costs it a question, and it carries on with what is left.']]],
+    score: 'You win if the cow runs out of questions. The app counts how often you have stumped it.',
+    tips: ['Not certain of the age or the strength? Look at the bottle’s page before you start.', 'One wrong answer of yours does not always throw it off.'] },
+  price: { goal: 'Two of your bottles, one price tag. Say whether the other one costs more or less, and keep going as long as you can.', parts: [['', [
+      'The bottle on the left shows its price. The one on the right hides it.',
+      'Tap Dearer if you think the right one costs more, or Cheaper if you think it costs less.',
+      'If you are right, it moves to the left and a new bottle takes its place.',
+      'The first wrong answer ends the run.']]],
+    score: 'One point for each right answer in a row. Your longest run is kept.',
+    tips: ['The prices are those in your Ledger: what you typed in yourself, or else the usual shop price, which says “about”.', 'Two bottles that cost nearly the same are not put side by side if there is another choice.'] },
+  pairs: { goal: 'Sixteen cards lie face down: eight of your bottles, two of each. Find all eight pairs.', parts: [['', [
+      'Tap two cards to turn them over. That is one turn.',
+      'If they show the same bottle, they stay open.',
+      'If not, they turn back after a second. Remember what was where.',
+      'Go on until every card is open.']]],
+    score: 'The fewer turns, the better. Eight would be perfect, and pure luck. Your best is kept.',
+    tips: ['In a hurry? Tap the next card, and the last two turn back at once.', 'Two can play: take turns, and go again when you find a pair.'] },
+  school: { goal: 'A test of ten questions, each with four answers to choose from.', parts: [['', [
+      'Read the question and tap the answer you think is right.',
+      'The app shows the right one and says why.',
+      'Tap “Next question”. Take your time, there is no clock.',
+      'After the tenth you get your marks.']]],
+    score: 'One point for each right answer. Your best out of ten is kept.',
+    tips: ['You may be asked where a distillery is, how its name is said, which is the oldest or the furthest north, and which of your own bottles is the smokiest, the strongest or still asleep.', 'To study for it, look around the Map. It shows where each distillery is and when it was founded, and some have a story to tell.'] },
+  roulette: { goal: 'Every bottle you own is on the wheel, with a few Highland cows between them. Spin it to choose tonight’s dram, or bet corks on where it stops.', parts: [['For a dram', [
+      'Swipe the wheel sideways, or tap Spin. A harder swipe turns it for longer.',
+      'The bottle under the pointer is the one to pour. Its button takes you to it, or spin again.',
+      'If it stops at a cow, everybody drinks a glass of water, and whoever sits on your left picks the bottle.']], ['For corks', [
+      'You start with 20 corks and have ten spins.',
+      'Tap a bet to put a cork on it, such as Islay or Smoky. Tap again to add another. You can bet on several at once.',
+      'Spin. If the bottle fits your bet, you are paid: “pays 4” gives you four corks for each one you put down. Corks on a bet that misses are gone.',
+      'The game ends after the tenth spin, or when you have no corks left.']]],
+    score: 'With corks, what you have at the end is your score, and the best is kept.',
+    tips: ['The fewer bottles a bet covers, the more it pays. Every place on the wheel is as likely as the next.', 'For a dram you can leave the sleeping bottles out: tick “Only bottles that are already awake”.'] },
+  night: { goal: 'A tasting with friends. Everybody gives each whisky marks out of ten, and the app works out the winner.', parts: [['Set the table', [
+      'Write down who is there, with commas between the names. Up to eight people.',
+      'Tap two to six bottles that are awake.',
+      'To keep it fair, tick “Hide the names until the end”. One person then pours in secret from a list, and the glasses are only called A, B, C and so on.']], ['Taste and score', [
+      'Everybody tastes the same glass. Move the slider beside each name to give its marks.',
+      'Tap “Next glass” and do the same again.',
+      'When all are done, tap “Who won?”. After that the scores are fixed.']]],
+    score: 'The whisky with the highest average wins. Marks that nobody gave are left out, and equal averages are a tie. You also see who liked what best.',
+    tips: ['You can stop and come back: the evening is saved, and “Carry on” picks it up again.', 'Each bottle gets a dram in its history, with the names of those who shared it.'] },
+  pick: { goal: 'Cannot decide? Tell the app what it is like outside, and it chooses tonight’s dram from your shelf.', parts: [['', [
+      'Choose the weather. Dreich is gray and wet, and gives you something smoky. Baltic is freezing, and gives you something rich. Braw is fine and sunny, and gives you something light. Any leaves it all open.',
+      'Tap “Pick my dram”. The bottles roll past, and the one that stops in the middle is yours.',
+      'Tap “Pour it” to go to the bottle, or “Pick again”.']]],
+    tips: ['You can also shake the phone, here or on the shelf. An iPhone has to be told first that it may feel movement: see the settings at the end of the Ledger.', 'It picks from bottles that are awake. Untick that to let it choose a sleeping one too. Bottles you are saving for something are left alone.'] },
+  cheers: { goal: 'A toast with two phones in place of glasses.', parts: [['', [
+      'Open this page on both phones: Games, then Cheers.',
+      'Each of you holds a phone like a glass. Knock them together, gently, edge to edge.',
+      'Both phones clink, and each gives you a Scottish toast to say, with how to say it.']]],
+    tips: ['On an iPhone, tap the glass first and allow it to feel movement.', 'Turn the sound up to hear the clink. Alone? Tap the glass.'] },
+  scotland: { goal: 'A dram in company, with Scotland on the other side of the table.', parts: [['', [
+      'At the top you see what time it is in Edinburgh, under the sky they have there now.',
+      'Tap a place under “Look in on them” and its live camera plays in the page. Tap it again, or Stop, to end it.',
+      'Tap “Raise a glass”, or knock two phones together, for a clink and a toast.',
+      'With a tablet, tap “Bar TV” and prop it up: the camera fills the screen, with the time there, tonight’s bottle and a glass to clink below it. The arrows change the camera.']]], tips: [] },
+  jukebox: { goal: 'A record for each region, to go with what is in the glass.', parts: [['', [
+      'Tap “Play it” for the record that goes with the bottle you poured last, or tap any of the others.',
+      'The player sits in a corner and plays on while you use the rest of the app, one record after the other.',
+      'The arrow there skips to the next record, and the square stops the music.']]], tips: ['On a tasting night, “Music for this table” picks the record that suits your bottles.'] },
+};
+const rulesOf = k => { const r = RULES[k]; return `<p>${r.goal}</p>${r.parts.map(([t, l]) => `${t ? `<h3>${t}</h3>` : ''}<ol class="todo">${l.map(x => `<li>${x}</li>`).join('')}</ol>`).join('')}${r.score ? `<h3>Scoring</h3><p>${r.score}</p>` : ''}${r.tips.length ? `<h3>Good to know</h3><ul class="todo">${r.tips.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}`; };
+const howTo = k => `<button class="how" data-how="${k}"><i aria-hidden="true">?</i>How to play</button>`;
+const howHere = k => `<details class="rules8"><summary>How it works</summary>${rulesOf(k)}</details>`; // in the page itself, where something plays that may not be covered
+function how(k, first) {
+  S.taught[k] = 1; keep();
+  ask(`<h2 tabindex="-1" autofocus>How to play</h2>${rulesOf(k)}<div class="row-btns"><button class="go" data-x>${first ? 'Got it, start' : 'Back to the game'}</button></div>`, d => { d.classList.add('rules'); d.setAttribute('closedby', 'any'); });
+}
+document.addEventListener('click', e => { const x = e.target.closest?.('[data-how]'); if (x) how(x.dataset.how); });
+function teach() { const k = $('[data-how]')?.dataset.how; if (k && !S.taught[k] && !$('#dlg').open) how(k, true); } // app.js calls it once a page is there
+
 /* ---------- the room itself ---------- */
 const tooFew = (h, why) => { view.innerHTML = `<div class="picker game">${top_(h, why)}<div class="steps"><a class="go" href="#add">Add a bottle</a></div></div>`; };
 const GAMES = { mystery: () => mystery('mystery'), blind: () => mystery('blind'), mind: mindReader, price: dearer, pairs, school };
@@ -253,7 +347,7 @@ function playRoom(a) {
     ['price', '#play/price', 'Dearer or cheaper', 'Two bottles, one price. How long can you keep it up?', two[1] ? `<svg viewBox="0 0 100 100"><path d="M12 50L44 18H88V82H44z" fill="#fbfaf4"/><circle cx="36" cy="50" r="6" fill="#17313b"/><text x="67" y="65" font-size="42" text-anchor="middle" class="lt" fill="#17313b">$</text></svg>` : ''],
     ['pairs', '#play/pairs', 'Pairs', 'Turn the cards and find your bottles two by two.', `<svg viewBox="0 0 80 68">${card(-9, 27)}${card(8, 53)}</svg>`],
     ['school', '#play/school', 'Whisky school', 'Ten questions on distilleries, and on your own shelf.', `<svg viewBox="-36 -66 72 70">${pagoda(0, 0, 1.12, '#fbfaf4', '#c93a2b')}</svg>`]];
-  view.innerHTML = `<div class="picker room"><div class="pagehead"><h1>The back room</h1><p class="sub">Games for one, or for the whole table.</p></div>
+  view.innerHTML = `<div class="picker room"><div class="pagehead"><h1>The back room</h1><p class="sub">Games for one, or for the whole table. Each one tells you how to play it.</p></div>
     ${onLedge(inBag(two[0] ? mini(two[0]) : '', -146) + inBag() + inBag(two[1] ? mini(two[1]) : '', 62))}
     <div class="steps first"><h2>Mystery bottle</h2><p>One of your bottles is in the bag. You get a tasting note and ten questions to work out which.</p><div class="row-btns"><a class="go" href="#play/mystery">Play</a><a class="alt" href="#play/blind">Blind taste a real pour</a></div>${best('mystery') || best('blind') ? `<p class="tallied">${[best('mystery'), best('blind') && `${best('blind')} with a real pour`].filter(Boolean).join('. ')}.</p>` : ''}</div>
     <ul class="games">${rows.map(([k, h, n, d, svg]) => `<li><a href="${h}">${svg.replace('<svg', '<svg aria-hidden="true"')}<span><b>${n}</b>${d}${best(k) ? `<em>${best(k)}</em>` : ''}</span></a></li>`).join('')}</ul></div>`;
