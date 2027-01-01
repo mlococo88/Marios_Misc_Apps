@@ -303,11 +303,12 @@ const RULES = {
       'Carry on until the final.']]],
     score: 'Every battle adds to your ranking, further down on the same page. A win against a strong bottle counts for more than one against a weak bottle. Coin tosses do not count.',
     tips: ['You can stop at any time. The battle waits on this device, and “Carry on” picks it up again.', 'Bottles that have had the fewest battles are drawn first, so in time the whole shelf gets its place.', 'The app also learns from it what you like. See Your taste, in the Ledger.', 'For two people: take turns, or argue it out.'] },
-  guests: { goal: 'A bar menu of your open bottles, on your guests’ own phones.', parts: [['', [
+  guests: { goal: 'A bar menu of your shelf, on your guests’ own phones.', parts: [['', [
       'Show your guests this page. They point their phone’s camera at the code and tap the link that appears.',
-      'They see the bottles that are awake, sorted into light, sweet, smoky and a good place to start.',
-      'When somebody has chosen, their phone shows the name of the whisky in large letters. They hold it up, and you pour.']]],
-    tips: ['There are no prices, notes or photos of yours on it, and no sleeping bottles. The flavor words you tapped are shown, and so is which ones are your favorites.', 'Want to keep a bottle to yourself? Open “Choose what is on it” and untick it.', 'The menu is in the code itself. If you open another bottle, the code here changes, and guests scan it again.', 'Their phones need to be online.'] },
+      'They see every bottle on your shelf, first the ones they may have. Unopened bottles, and the ones you hold back, stand below and are marked as off limits. They can pick Scotch, Irish, American or elsewhere, then a region, then a taste, or type a word like “honey”.',
+      'When somebody has chosen, their phone shows the name of the whisky in large letters. They hold it up, and you pour.',
+      '“Flight of three” suggests three small pours, the gentlest first. Guests can swap any of them, or add their own from the list.']]],
+    tips: ['There are no prices, notes or photos of yours on it. The flavor words you tapped are shown, and so is which ones are your favorites. For a month after you pull its cork here, a bottle carries the words “Just opened”.', 'Want to keep an open bottle to yourself? Untick “Open to guests” on its page, or open “Choose what guests may have” here. “Surprise me” never picks one that is off limits.', 'The code at the top of this page has the menu in it. If you open another bottle, it changes, and guests scan it again. The small code for the wall always stays the same.', 'Their phones need to be online.'] },
   pick: { goal: 'Cannot decide? Tell the app what it is like outside, and it chooses tonight’s dram from your shelf.', parts: [['', [
       'Choose the weather. Dreich is gray and wet, and gives you something smoky. Baltic is freezing, and gives you something rich. Braw is fine and sunny, and gives you something light. Any leaves it all open.',
       'Tap “Pick my dram”. The bottles roll past, and the one that stops in the middle is yours.',

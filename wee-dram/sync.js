@@ -23,8 +23,8 @@ const woe = kind => Object.assign(new Error(WOES[kind] || kind), { kind });
 
 /* ---------- talking to GitHub ---------- */
 async function hub(path, { method = 'GET', body, raw } = {}, g = G) {
-  let r; try { r = await fetch(`https://api.github.com/repos/${g.repo}${path}`, { method, cache: 'no-store', signal: AbortSignal.timeout?.(25000), headers: { Authorization: `Bearer ${g.token}`, Accept: `application/vnd.github${raw ? '.raw' : path && method === 'GET' ? '.object' : ''}+json` }, body: body && JSON.stringify(body) }); } catch { throw woe('offline'); }
-  if (r.ok) return raw ? r.blob() : r.json();
+  const gist = path.startsWith('/gists'); let r; try { r = await fetch(`https://api.github.com${gist ? '' : `/repos/${g.repo}`}${path}`, { method, cache: 'no-store', signal: AbortSignal.timeout?.(25000), headers: { Authorization: `Bearer ${g.token}`, Accept: `application/vnd.github${raw ? '.raw' : path && !gist && method === 'GET' ? '.object' : ''}+json` }, body: body && JSON.stringify(body) }); } catch { throw woe('offline'); }
+  if (r.ok) return raw ? r.blob() : r.status === 204 ? null : r.json();
   const says = (await r.json().catch(() => ({}))).message || '', c = r.status;
   throw woe(c === 401 ? 'token' : c === 404 ? 'gone' : c === 409 || c === 422 ? 'clash' : c === 403 && !/rate limit/i.test(says) ? 'rights' : 'busy');
 }
@@ -53,16 +53,16 @@ function merge(mine, theirs, tidy) { // in place: the page on screen holds on to
   return got;
 }
 const newerHere = (mine, theirs) => { const t = new Map((theirs || []).filter(x => x?.id).map(x => [x.id, +x.t || 0])); return mine.filter(x => !t.has(x.id) || x.t > t.get(x.id)); };
-const ours = () => record().bottles, sig = () => [...ours(), ...S.nights, ...S.battles].map(x => x.id + x.t).join() + JSON.stringify(S.best) + JSON.stringify(S.tours);
+const ours = () => record().bottles, sig = () => [...ours(), ...S.nights, ...S.battles].map(x => x.id + x.t).join() + JSON.stringify(S.best) + JSON.stringify(S.tours) + S.barAt;
 // one line for each bottle, so the history on GitHub shows what changed
-const asFile = () => { const l = a => a.length ? `[\n${a.map(x => JSON.stringify(x)).join(',\n')}\n]` : '[]'; return `{"app":"wee-dram","v":${FORMAT},\n"best":${JSON.stringify(S.best)},\n"tours":${JSON.stringify(S.tours)},\n"nights":${l(S.nights)},\n"battles":${l(S.battles)},\n"bottles":${l(ours())}}\n`; };
+const asFile = () => { const l = a => a.length ? `[\n${a.map(x => JSON.stringify(x)).join(',\n')}\n]` : '[]'; return `{"app":"wee-dram","v":${FORMAT},\n"bar":${JSON.stringify({ name: S.bar, wall: S.wall, t: S.barAt })},\n"best":${JSON.stringify(S.best)},\n"tours":${JSON.stringify(S.tours)},\n"nights":${l(S.nights)},\n"battles":${l(S.battles)},\n"bottles":${l(ours())}}\n`; };
 
 /* ---------- one round: fetch, join, send back what is newer here ---------- */
 let syncing = null, soon = 0;
 function later() { if (!G.token || sig() === G.sig) return; clearTimeout(soon); soon = setTimeout(() => sync(), 2500); } // keep() in app.js calls this
 function sync() { clearTimeout(soon); soon = 0; if (!G.token) return Promise.resolve(false); return syncing ??= oneRound().finally(() => { syncing = null; tellNav(); later(); }); }
 async function oneRound() {
-  const g = G; let got = new Set();
+  const g = G; let got = new Set(), named = false;
   try {
     for (let i = 0; ; i++) {
       const { sha, data } = await pull(g); if (G.token !== g.token) return false; // stopped meanwhile
@@ -70,15 +70,33 @@ async function oneRound() {
       got = new Set([...got, ...merge(S.bottles, seen.bottles, clean), ...merge(S.nights, seen.nights, cleanNight), ...merge(S.battles, seen.battles, cleanBattle)]);
       for (const k in best) S.best[k] = better(k, S.best[k], +best[k]);
       const tours = cleanTours(seen.tours); for (const k in tours) S.tours[k] = Math.min(S.tours[k] || Infinity, tours[k]); // the day he first saw it
-      const send = newerHere(ours(), seen.bottles), nights = newerHere(S.nights, seen.nights), fights = newerHere(S.battles, seen.battles), mark = sig(), up = send.length || nights.length || fights.length || Object.keys(S.best).some(k => S.best[k] !== best[k]) || Object.keys(S.tours).some(k => S.tours[k] !== tours[k]);
-      if (up) try { await hub(`/contents/${FILE}`, { method: 'PUT', body: { message: `Wee Dram: ${send.length > 3 ? plural(send.length, 'bottle') : send.map(nameOf).join(', ') || (nights.length ? 'a tasting night' : fights.length ? 'a battle of the bottles' : Object.keys(S.tours).some(k => !tours[k]) ? 'a distillery tour' : 'best scores')}`, content: to64(new TextEncoder().encode(asFile())), sha } }, g); } catch (e) { if (e.kind === 'clash' && i < 4) continue; throw e.kind === 'gone' ? woe('rights') : e.kind === 'clash' ? woe('busy') : e; }
+      const sign = { name: str(seen.bar?.name, 30), wall: /^[pc]$/.test(seen.bar?.wall) ? seen.bar.wall : '', t: num(seen.bar?.t, 0, 9e15, 0) }; if (sign.t && sign.t >= S.barAt && (sign.t > S.barAt || sign.name !== S.bar)) { named = true; S.bar = sign.name; S.wall = sign.wall; S.barAt = sign.t; } // names from before v=21 carry no time: of those, the first to arrive in GitHub stays
+      const send = newerHere(ours(), seen.bottles), nights = newerHere(S.nights, seen.nights), fights = newerHere(S.battles, seen.battles), mark = sig(), up = send.length || nights.length || fights.length || S.barAt > sign.t || Object.keys(S.best).some(k => S.best[k] !== best[k]) || Object.keys(S.tours).some(k => S.tours[k] !== tours[k]);
+      if (up) try { await hub(`/contents/${FILE}`, { method: 'PUT', body: { message: `Wee Dram: ${send.length > 3 ? plural(send.length, 'bottle') : send.map(nameOf).join(', ') || (nights.length ? 'a tasting night' : fights.length ? 'a battle of the bottles' : S.barAt > sign.t ? 'the guest menu' : Object.keys(S.tours).some(k => !tours[k]) ? 'a distillery tour' : 'best scores')}`, content: to64(new TextEncoder().encode(asFile())), sha } }, g); } catch (e) { if (e.kind === 'clash' && i < 4) continue; throw e.kind === 'gone' ? woe('rights') : e.kind === 'clash' ? woe('busy') : e; }
       if (G.token !== g.token) return false; G.sig = mark; break;
     }
     G.at = Date.now(); keep(); // always: from here on the built-in list no longer fills an empty device
-    await sendPhotos(g); delete G.woe; keepG(); bringAll();
+    await sendPhotos(g); delete G.woe; keepG(); await hang(); bringAll(); if (here.v === 'guests' && (named || got.size) && !$('#dlg').open && !document.activeElement?.matches('.name8 input,.list8 input')) { const y = scrollY, open = $('.which8')?.open; draw(); scrollTo(0, y); if (open) $('.which8').open = true; }
   } catch (e) { if (!e.kind) throw e; const k = WOES[e.kind] ? e.kind : 'busy', first = G.woe !== k; if (G.token !== g.token) return false; G.woe = k; keepG(); if (first && !passing(k) && here.v !== 'sync') toast('Syncing has stopped. The Ledger says why.'); }
   if (got.size) { if (G.woe) keep(); showNew(got); } else if (here.v === 'ledger' && $('#syncsay')) $('#syncsay').innerHTML = syncSay();
   return !G.woe;
+}
+/* The menu behind the code on the wall: one public gist with the text that menuCode() in menu.js makes. Guests read it without a token (wallMenu there).
+   G: gist (its id), hung (what this device last put there), hungAt, wallWoe (what went wrong last). A failure here never stops the syncing of the shelf. */
+async function hang(look = S.wall, now) {
+  const g = G; if (!g.token || !look || VISITOR) return false;
+  try {
+    const code = await menuCode(onMenu(), barName(), look); if (!now && !g.wallWoe && g.hung === code) return true;
+    const body = { description: 'The whisky menu behind the code on the wall (Wee Dram)', files: { [WALLFILE]: { content: code } } }; let id = g.gist || onWall(await hub('/gists?per_page=100', {}, g))?.id;
+    if (id) try { await hub(`/gists/${id}`, { method: 'PATCH', body }, g); } catch (e) { if (e.kind !== 'gone') throw e; id = ''; } // it was deleted on GitHub
+    if (!id) id = (await hub('/gists', { method: 'POST', body: { ...body, public: true } }, g)).id;
+    if (G.token !== g.token) return false; Object.assign(G, { gist: id, hung: code, hungAt: Date.now() }); delete G.wallWoe;
+  } catch (e) { if (!e.kind) throw e; if (G.token !== g.token) return false; G.wallWoe = e.kind === 'gone' ? 'rights' : e.kind; }
+  keepG(); return !G.wallWoe;
+}
+async function takeDown() {
+  const g = G; try { const id = g.gist || onWall(await hub('/gists?per_page=100', {}, g))?.id; if (id) await hub(`/gists/${id}`, { method: 'DELETE' }, g); } catch (e) { if (!e.kind) throw e; if (e.kind !== 'gone') { G.wallWoe = e.kind; keepG(); return false; } }
+  for (const k of ['gist', 'hung', 'hungAt', 'wallWoe']) delete G[k]; keepG(); return true;
 }
 function showNew(ids) { // what came in goes on the screen, but not while he is in the middle of something
   if ($('form') || $('#dlg').open || ['play', 'pick', 'map', 'sync', 'guests', 'menu', 'scotland', 'cheers', 'bar', 'jukebox', 'label'].includes(here.v) || $('#undo') || document.activeElement?.matches('textarea,input:not([type=checkbox],[type=radio])')) { if (here.v === 'shelf' && $('.panels')) { arrive = false; panels(); } return; }
@@ -131,12 +149,12 @@ function photoPart(b) { // on the bottle's page
 /* ---------- the page where a device is connected ---------- */
 const clock = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${plural(m, 'minute')} ago` : day(t) === day(Date.now()) ? `today at ${new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : day(t); };
 const syncSay = () => !G.token ? 'This shelf is kept on this device only. Connect your phone, tablet and computer to GitHub and a change on one shows up on the others.' : G.woe ? `<b class="err">${WOES[G.woe] || WOES.busy}</b>${G.at ? ` Last in step ${clock(G.at)}.` : ''}` : `In step with GitHub, checked ${G.at ? clock(G.at) : 'just now'}.`;
-const tokenLink = repo => `https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({ name: 'Wee Dram', description: 'Lets the Wee Dram app keep the shelf in step', target_name: repo.split('/')[0], expires_in: '365', contents: 'write' })}`;
+const tokenLink = repo => `https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({ name: 'Wee Dram', description: 'Lets the Wee Dram app keep the shelf in step', target_name: repo.split('/')[0], expires_in: '365', contents: 'write', gists: 'write' })}`;
 function syncPage() {
   const on = !!G.token, repo = G.repo || HOME;
   view.innerHTML = `<div class="page pad"><h1>${on ? 'Your devices are connected' : 'Keep your devices in step'}</h1><p class="sub" id="syncsay" role="status">${on ? syncSay() : 'Your shelf is kept in a folder of a private repository in your GitHub account. Each device needs the token once.'}</p>
   ${on ? `<div class="row-btns" style="margin-top:18px"><button class="go" id="now">Sync now</button><button class="alt" id="stop">Stop on this device</button></div><section class="sec"><h2>Add another device</h2><p>Open Wee Dram there, go to the Ledger, choose “Connect to GitHub” and paste the same token. If your browser saved it as a password, it fills it in for you.</p></section><section class="sec"><h2>Where it is</h2><p><a href="https://github.com/${esc(repo)}/tree/HEAD/wee-dram" target="_blank" rel="noopener">github.com/${esc(repo)}, folder wee-dram</a>. Every change is a version there, so nothing is lost for good.</p></section>` : ''}
-  ${on && !['token', 'rights', 'repo'].includes(G.woe) ? '' : `<section class="sec"><h2>${on ? 'Make a new token' : 'First, make a token'}</h2><p>If another of your apps already has a token for ${esc(repo.split('/')[1])}, paste that one below and skip this part.</p><p>Otherwise GitHub opens with most of it filled in. Do these three things there:</p><ol class="todo"><li>Under Repository access, choose “Only select repositories” and pick <b>${esc(repo.split('/')[1])}</b>.</li><li>Check that Permissions lists Contents as “Read and write”.</li><li>Press “Generate token” and copy it. GitHub shows it only once.</li></ol><p><a class="go" id="mk" href="${esc(tokenLink(repo))}" target="_blank" rel="noopener">Open GitHub</a></p></section>
+  ${on && !['token', 'rights', 'repo'].includes(G.woe) ? '' : `<section class="sec"><h2>${on ? 'Make a new token' : 'First, make a token'}</h2><p>If another of your apps already has a token for ${esc(repo.split('/')[1])}, paste that one below and skip this part.</p><p>Otherwise GitHub opens with most of it filled in. Do these three things there:</p><ol class="todo"><li>Under Repository access, choose “Only select repositories” and pick <b>${esc(repo.split('/')[1])}</b>.</li><li>Check that Permissions lists Contents as “Read and write”. Gists is only for the guest menu on the wall, so leave it out if you do not want that.</li><li>Press “Generate token” and copy it. GitHub shows it only once.</li></ol><p><a class="go" id="mk" href="${esc(tokenLink(repo))}" target="_blank" rel="noopener">Open GitHub</a></p></section>
   <section class="sec"><h2>Then paste it here</h2><form class="f" id="gf" novalidate><div><label class="t" for="tok">Token</label><div class="peek"><input id="tok" name="password" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" aria-describedby="ge tokwhy"><button type="button" class="plain" id="show" aria-pressed="false" aria-label="Show the token">Show</button></div><p id="tokwhy" class="hint">It stays in this browser. It opens everything in that repository, so do not paste it anywhere else.</p></div>
   <div><label class="t" for="rep">Repository</label><input id="rep" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(repo)}"></div><p class="err" id="ge" role="alert"></p><div class="row-btns"><button class="go" id="join">Connect</button></div></form></section>`}<p style="margin-top:30px"><a class="alt" href="#ledger">Back to the ledger</a></p></div>`;
   if ($('#now')) $('#now').onclick = async () => { $('#syncsay').textContent = 'Looking at GitHub.'; const ok = await sync(); if (here.v !== 'sync') return; if (!ok && !passing(G.woe)) { draw(); $('#syncsay').tabIndex = -1; $('#syncsay').focus(); } else $('#syncsay').innerHTML = syncSay(); };

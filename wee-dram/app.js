@@ -11,7 +11,8 @@ const distOf = b => DISTILLERIES.find(d => d.name === b.dist);
 
 /* ---------- the record ----------
    { v, bottles: [...], nights: [...] (tasting nights, games.js), look, still, sound, sway (feels tilting, shaking and knocks), sky (here | scot), tagged, best, taught { game: 1 } (its rules have been shown on this device), saved,
-     battles [...] (Battle of the Bottles, battle.js), ring (the battle going on, this device only), bar (the name on the guest menu, menu.js),
+     battles [...] (Battle of the Bottles, battle.js), ring (the battle going on, this device only), bar (the name on the guest menu, menu.js), wall (p or c, its look, when the code on the wall follows the shelf),
+     barAt (when those two were last changed),
      tours { distillery: when he got its stamp }, seenTo { distillery: [how far into the film, how much of it he has seen], seconds, this device only } }
    bottle: id, maker, expr, age, abv, size (ml), dist, region, smoke, rich, color, look, boxed,
            opened, finished (when, or 0; 1 = opened, nobody knows when),
@@ -19,7 +20,7 @@ const distOf = b => DISTILLERIES.find(d => d.name === b.dist);
            bought, notes, tags, coos, pours [{t, w (who shared it)}], photo (its name, sync.js),
            mylab, mybox (a label and the front of a box that he cut out of a photo himself, labels.js), t = last change, gone = removed,
            wish (on the wish list, not on the shelf), max (what he would pay for it, $), saving, until (what and which day a sleeping one is kept for),
-           hush (left off the guest menu).
+           hush (open, but not for guests: their menu marks it as off limits).
    Two copies are joined bottle by bottle: the one with the newer t wins. A removed bottle stays in the list as gone, so it stays removed. */
 const num = (v, lo, hi, d) => { const n = +v; return v !== '' && v != null && isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
 const str = (v, n) => String(v ?? '').slice(0, n);
@@ -38,8 +39,8 @@ function clean(b) {
 const cleanTours = o => Object.fromEntries(Object.entries(o || {}).filter(([k, t]) => DISTILLERIES.some(d => d.name === k) && t > 0).map(([k, t]) => [k, +t]));
 const rows = l => (Array.isArray(l) ? l : []).filter(x => x && typeof x === 'object'); // one broken entry must not cost the whole record
 function read() {
-  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && Array.isArray(j.bottles)) return { v: 1, bottles: rows(j.bottles).map(clean), nights: rows(j.nights).map(cleanNight), battles: rows(j.battles).map(cleanBattle), ring: cleanRing(j.ring), bar: str(j.bar, 30), look: j.look === 'char' ? 'char' : 'poster', still: !!j.still, sky: j.sky === 'scot' ? 'scot' : 'here', sound: j.sound !== false, tagged: !!j.tagged, best: Object.fromEntries(Object.entries(j.best || {}).filter(([k, v]) => /^\w{1,12}$/.test(k) && v > 0).map(([k, v]) => [k, +v])), tours: cleanTours(j.tours), seenTo: Object.fromEntries(Object.entries(j.seenTo || {}).filter(([k, v]) => TOURS[k] && Array.isArray(v) && v.length === 2 && v.every(x => x >= 0)).map(([k, v]) => [k, v.map(Number)])), sway: typeof j.sway === 'boolean' ? j.sway : null, taught: Object.fromEntries(Object.keys(j.taught || {}).filter(k => RULES[k]).map(k => [k, 1])), saved: +j.saved || 0, count: +j.count || 0 }; } catch {}
-  return { v: 1, bottles: [], nights: [], battles: [], ring: null, bar: '', look: 'poster', sound: true, best: {}, tours: {}, seenTo: {}, taught: {}, saved: 0 };
+  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && Array.isArray(j.bottles)) return { v: 1, bottles: rows(j.bottles).map(clean), nights: rows(j.nights).map(cleanNight), battles: rows(j.battles).map(cleanBattle), ring: cleanRing(j.ring), bar: str(j.bar, 30), barAt: num(j.barAt, 0, 9e15, j.bar ? 1 : 0), wall: /^[pc]$/.test(j.wall) ? j.wall : '', look: j.look === 'char' ? 'char' : 'poster', still: !!j.still, sky: j.sky === 'scot' ? 'scot' : 'here', sound: j.sound !== false, tagged: !!j.tagged, best: Object.fromEntries(Object.entries(j.best || {}).filter(([k, v]) => /^\w{1,12}$/.test(k) && v > 0).map(([k, v]) => [k, +v])), tours: cleanTours(j.tours), seenTo: Object.fromEntries(Object.entries(j.seenTo || {}).filter(([k, v]) => TOURS[k] && Array.isArray(v) && v.length === 2 && v.every(x => x >= 0)).map(([k, v]) => [k, v.map(Number)])), sway: typeof j.sway === 'boolean' ? j.sway : null, taught: Object.fromEntries(Object.keys(j.taught || {}).filter(k => RULES[k]).map(k => [k, 1])), saved: +j.saved || 0, count: +j.count || 0 }; } catch {}
+  return { v: 1, bottles: [], nights: [], battles: [], ring: null, bar: '', barAt: 0, wall: '', look: 'poster', sound: true, best: {}, tours: {}, seenTo: {}, taught: {}, saved: 0 };
 }
 let S = read();
 function keep() { if (VISITOR) return true; try { localStorage.setItem(KEY, JSON.stringify(S)); later(); return true; } catch { toast('This browser would not save that. Check that it is not in private mode or out of space.'); return false; } }
@@ -169,7 +170,7 @@ function countUp(el) { const m = el.textContent.match(/^(\D*)([\d,.]+)(.*)$/); i
 /* ---------- views ---------- */
 const VIEWS = {};
 let from = '', here = { v: '', a: '' }, shelfAt = { y: 0, rows: {} }, filter = { q: '', s: 'all' }, eyes;
-function parse() { const [v, ...a] = location.hash.slice(1).split('/'); if (/^menu=/.test(v)) return { v: 'menu', a: v.slice(5) }; return { v: v || 'shelf', a: decodeURIComponent(a.join('/')) }; }
+function parse() { const [v, ...a] = location.hash.slice(1).split('/'); if (/^menu(=|$)/.test(v)) return { v: 'menu', a: v.slice(5) }; return { v: v || 'shelf', a: decodeURIComponent(a.join('/')) }; }
 function draw() {
   stack = []; rig?.stop(); rig = null; // a pour that was going on ends with its page
   eyes?.disconnect(); eyes = new IntersectionObserver(es => es.forEach(e => { e.target.classList.toggle('on', e.isIntersecting); if (e.isIntersecting) $$('image[data-h]', e.target).forEach(i => { i.setAttribute('href', i.dataset.h); i.removeAttribute('data-h'); }); }), { rootMargin: '60px' });
@@ -254,6 +255,7 @@ VIEWS.b = id => {
   view.innerHTML = `<article class="one"><div class="stagebox" data-r="${b.region}" style="${skyOf(b.region)}${CHAR ? charPanel(b.region, [b]) : ''}">${back(b.finished && from !== 'shelf' ? '#ledger' : '#shelf')}${step(prev, 'prev', 'Previous', 'M15 5l-7 7 7 7')}${step(next, 'next', 'Next', 'M9 5l7 7-7 7')}${sceneSVG(b.region)}<svg id="stage" viewBox="0 0 360 380" preserveAspectRatio="xMidYMax meet" role="img" aria-label="${esc(nameOf(b))}"></svg></div>
   <div class="info"><header><h1>${esc(b.maker)}<small>${esc(b.expr === b.maker ? '' : b.expr)}</small></h1><p class="meta">${[r.name, b.age ? `${b.age} years old` : 'no age given', b.abv ? `${b.abv}%` : ''].filter(Boolean).join(', ')}</p>${d?.say ? `<p class="say">Say it: ${esc(d.say)}</p>` : ''}</header>
   <div class="pourbox" id="pb"></div>
+  <section id="forguests" hidden></section>
   <section id="words"></section>
   ${stateOf(b) === 'asleep' ? `<section id="keepfor"><h2>Saving it for</h2><div class="f"><div class="h"><label class="t" for="sv">What</label><input id="sv" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Our anniversary" value="${esc(b.saving)}"></div><div class="h"><label class="t" for="un">When, if there is a day</label><input id="un" type="date" value="${b.until}"></div></div><p class="hint">Pick for me leaves a saved bottle alone, and the shelf reminds you three weeks ahead.</p></section>` : ''}
   <section><h2>How many coos?</h2><div class="coos"><div class="c" aria-hidden="true">${`<svg viewBox="-2 0 68 60">${COO}</svg>`.repeat(5)}</div><input type="range" id="coos" min="0" max="5" step="1" value="${b.coos}" aria-label="Rating in coos"></div><p class="coosay"><span id="cs"></span> <button class="plain" id="cz">Clear</button></p></section>
@@ -340,7 +342,7 @@ function pourRig(b) {
     if (v === 'awake' && !b.finished) { if (b.boxed) { b.boxed = false; again().cork(); } else cork(); return; }
     b.finished = 0; b.opened = v === 'awake' ? b.opened || 1 : 0; touch(b); again(); };
   function panel() {
-    worthSay(b); tastePart(b); const on = document.activeElement, held = pb.contains(on) && (on.name === 'state' ? '[name=state]:checked' : '#act'), is = stateOf(b), lastly = b.pours.at(-1);
+    worthSay(b); tastePart(b); guestTick(b); const on = document.activeElement, held = pb.contains(on) && (on.name === 'state' ? '[name=state]:checked' : '#act'), is = stateOf(b), lastly = b.pours.at(-1);
     const [act, label, say] = is === 'angels' ? [null, '', b.finished > 1 ? `Finished ${day(b.finished)}. The angels have it now.` : 'Empty. Nobody wrote down the day, and the angels have it now.'] : b.boxed ? [unbox, 'Take it out of the box', 'Still in its box.'] : is === 'asleep' ? [cork, 'Pull the cork', 'Fast asleep. Nobody has opened it yet.'] : glass ? [drink, 'Drink it', 'A 1.5 oz dram, poured.'] : [pour, 'Pour a dram', lastly ? `Last poured ${day(lastly.t)}.` : 'Awake, and good company.'];
     pb.innerHTML = `${act ? `<button class="go" id="act">${label}</button>` : ''}<p>${say}${glass ? ' <button class="plain" id="undo">Pour it back</button>' : ''}</p>${glass && entry ? `<div class="f"><div><label class="t" for="with">Sharing it with</label><input id="with" list="pals" maxlength="120" autocomplete="off" enterkeyhint="done" placeholder="Nobody, or a few names" value="${esc(entry.w)}"><datalist id="pals">${company().map(([n]) => `<option value="${esc(n)}">`).join('')}</datalist></div></div>` : ''}${stateBox(is)}`;
     if (act) $('#act').onclick = () => { watch(); act(); }; if ($('#with')) { $('#with').onchange = e => { entry.w = str(e.target.value.trim(), 120); touch(b); drams(b); }; $('#with').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); }; } drams(b); if (glass) $('#undo').onclick = undo; $$('[name=state]', pb).forEach(x => x.onchange = () => become(x.value)); if (held) $(held)?.focus({ preventScroll: true });

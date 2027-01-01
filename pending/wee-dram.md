@@ -9,10 +9,16 @@ Open items, decisions and notes from other chats for `wee-dram/`. See the [READM
 - **A later video or count:** compare with `wee-dram/shelf.json` in `Temp_App_ouputs` once a device is connected, not with `HOUSE`. For devices that are not connected, write the new `HOUSE` and raise `COUNT` and `COUNTED`; ids are the line in `CATALOG` and the how-manieth, so keep the order.
 - `HOUSE` in `app.js` stays as the start of the shelf on a device that is not connected. A connected device ignores it.
 - **Try on real devices:** scanning the guest menu from his tablet with a phone, knocking two phones together, shaking, and tilting. The strengths (`jolted()` in `effects.js`) were chosen without a phone at hand.
+- **The wall menu** waits for Mario: print `wee-dram/wall-code.pdf`, add the permission Gists (read and write) to his token, then Guests, "Keep it up to date". After that, look whether the gist is there and whether `#menu` on a phone without the app shows it.
+- **If a new count of the shelf changes `HOUSE`,** look at `HELD` in `menu.js` too: the open bottles that are not for guests when the wall code shows the counted list.
 - Do not put a token in this repository: it is public.
 
 ## Decisions
 
+- **The address `wee-dram/#menu` is on paper on his wall. It must always open the guest menu.** Do not rename the folder, the site or that address.
+- **Guests see the whole shelf** (Mario, 2027-01-01). Nothing is hidden: unopened bottles, and open ones with "Open to guests" unticked, are marked as off limits.
+- **No votes from guests, and no story line for each bottle** (Mario, 2027-01-01). Votes would need a server of their own.
+- **The wall menu is a public gist, not a file in this repository:** his token then needs no right to change the website, and the devices do not write into `main`.
 - **The guest menu is a tab of its own, not a game** (Mario, 2027-01-01: "I should have quick access to it"). Six tabs is the most that fits on a phone 320 px wide.
 - **The guest menu never shows a price, a note or a photo** (promised to Mario with the suggestion, 2027-01-01), and a guest's phone stores nothing. What a guest picks is shown on their own phone; it does not arrive on his tablet, as that would need a server.
 - **Flavor words are kept as written** in `FLAVORS` (`data.js`): add at the end of the list only if the guest links already sent do not matter, because a link holds the position of a word. 36 is the most one character can hold.
